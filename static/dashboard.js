@@ -3283,6 +3283,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===========================================================================================
     // 12. Пересування модальних вікон (Drag & Drop за .modal-header)
     // ===========================================================================================
+    
+    // 12.1 Пересування модальних вікон (Drag & Drop за .modal-header)
     const dialogs = document.querySelectorAll("dialog");
 
     dialogs.forEach(dialog => {
