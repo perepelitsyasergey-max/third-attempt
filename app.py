@@ -22,7 +22,7 @@ from routes.auth import auth_bp                         # Імпортуємо �
 
 load_dotenv()           # Завантажуємо змінні з файла .env
 
-app = Flask(__name__)   # Створюємо екземпляр веб-додатку Flask
+app = Flask(__name__)   # Створюємо об'єкт веб-додатку Flask
 
 
 app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')   # Зберігаємо налаштування бази даних з .env
