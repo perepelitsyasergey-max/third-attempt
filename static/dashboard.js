@@ -139,15 +139,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalAddSpecification = document.getElementById('modal-add-specification');
     const formAddSpecification = document.getElementById('form-add-specification');
 
-    // Елементи валюти та курсу
+    // 1.7. Елементи валюти та курсу
     const selectSpecCurrency = document.getElementById('spec-currency');
     const inputSpecCurrencyRate = document.getElementById('spec-currency-rate');
 
-    // Масив для зберігання завантажених товарів та їх цін
+    // 1.8. Масив для зберігання завантажених товарів та їх цін
     let productsCache = [];
-    // КЕШ ДЛЯ ДОГОВОРІВ. Використовуєтьсч
+    // 1.9. КЕШ ДЛЯ ДОГОВОРІВ. Використовуєтьсч
     let contractsCacheList = [];
     let currentFilteredContracts = [];
+    let deadlinesCacheList = [];
 
     // ===========================================================================================
     // 2. ПЕРЕМИКАННЯ ВКЛАДОК
@@ -204,8 +205,8 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDashboardDeadlines();
     // -----------------------------------------------------------------------------------------------
 
-    // Активація захисту полів контрагентів: дозволяє швидкий пошук через datalist,
-    // але запобігає випадковому ручному редагуванню чи введенню стороннього тексту (опечаток/пробілів)
+    // 2.4. Активація захисту полів контрагентів: дозволяє швидкий пошук через datalist,
+    //      але запобігає випадковому ручному редагуванню чи введенню стороннього тексту (опечаток/пробілів)
     setupProtectedDatalist('counterparty-1', 'counterparties-list');
     setupProtectedDatalist('counterparty-2', 'counterparties-list');
     // ----------------------------------------------------------------------------------------------------
@@ -476,7 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })
     // -----------------------------------------------------------------------------------------------
 
-    // НОВИЙ ОБРОБНИК: Кнопка швидкого додавання контрагента всередині форми створення/редагування договору
+    // 4.3. НОВИЙ ОБРОБНИК: Кнопка швидкого додавання контрагента всередині форми створення/редагування договору
     const btnQuickAddCounterparty = document.getElementById('btn-quick-add-counterparty');
     if (btnQuickAddCounterparty) {
         btnQuickAddCounterparty.addEventListener('click', () => {
@@ -485,17 +486,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------------------
 
-    // 4.3. Функція закриття модального вікна Контрагенти
+    // 4.4. Функція закриття модального вікна Контрагенти
     function closeAddCounterpartyModal() {
         modalAddCounterparty.close();
     }
     // -----------------------------------------------------------------------------------------------
 
-    // 4.4. Обробник кліку на хрестик модального вікна Контрагенти
+    // 4.5. Обробник кліку на хрестик модального вікна Контрагенти
     btnCloseModalCounterparty.addEventListener('click', closeAddCounterpartyModal);
     // -----------------------------------------------------------------------------------------------
 
-    // 4.5. Функція збору даних з форми Контрагента
+    // 4.6. Функція збору даних з форми Контрагента
     function getCounterpartyFormData() {
         // Збираємо всі поля форми Контрагента (з атрибутом name) у спеціальний об'єкт FormData
         const formData = new FormData(formAddCounterparty);
@@ -534,7 +535,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------
 
-    // 4.6. Відправка даних створеного або відредагованого Контрагента на сервер (POST / PUT)
+    // 4.7. Відправка даних створеного або відредагованого Контрагента на сервер (POST / PUT)
     async function sendCounterpartyOnServer(counterpartyData) {
         try {
 
@@ -588,7 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------
 
-    // 4.7. Обробник кліку на кнопку "Зберегти" у модальному вікні
+    // 4.8. Обробник кліку на кнопку "Зберегти" у модальному вікні
     if (btnSaveCounterparty) {
         // Перевіряємо, чи існує кнопка "Зберегти контрагента" на сторінці (щоб уникнути помилки, якщо елемент null)
 
@@ -629,7 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Закриваємо блок перевірки if (btnSaveCounterparty)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // 4.8. Функція завантаження всіх Контрагентів з сервера (GET)
+    // 4.9. Функція завантаження всіх Контрагентів з сервера (GET)
     async function loadCounterparties() {
         try {
             const response = await fetch('/api/counterparties');
@@ -649,29 +650,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------------------------
 
-    // 4.9. Функція автоматичного оновлення <datalist> у формі договору без перезавантаження
-    async function updateCounterpartiesDatalist() {
-        try {
-            const response = await fetch('/api/counterparties');
-            if (!response.ok) return;
-            const counterparties = await response.json();
-
-            const counterpartiesList = document.getElementById('counterparties-list');
-            if (counterpartiesList) {
-                let optionsHtml = '';
-                counterparties.forEach(i => {
-                    const safeName = (i.counterparty_name || '').replace(/"/g, '"');
-                    optionsHtml += `<option value="${safeName}">`;
-                });
-                counterpartiesList.innerHTML = optionsHtml;
-            }
-        } catch (error) {
-            console.error('Помилка оновлення списку контрагентів для форми договору:', error);
-        }
-    }
-    // -------------------------------------------------------------------------------------------------------
-
-    // 4.10. Функція відображення списку контрагентів у вигляді таблиці
+    
+    // 4.11. Функція відображення списку контрагентів у вигляді таблиці
     function renderCounterparties(counterparties) {
         const container = document.getElementById('counterparties-list-container');
         container.innerHTML = '';
@@ -728,7 +708,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------
 
-    // 4.11. Функція завантаження даних одного Контрагента для редагування (GET) та відкриття модального вікна
+    // 4.12. Функція завантаження даних одного Контрагента для редагування (GET) та відкриття модального вікна
     async function loadCounterpartyDetalis(counterpartyId) {
         try {
             const response = await fetch(`/api/counterparties/${counterpartyId}`);
@@ -757,7 +737,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------------------
 
-    // 4.12. Прив'язка подій до кнопок "Редагувати" Контрагента у таблиці
+    // 4.13. Прив'язка подій до кнопок "Редагувати" Контрагента у таблиці
 
     function attachEditCounterpartyEvents(container) {
         const editButtons = container.querySelectorAll('.btn-edit-counterparty');
@@ -770,7 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // --------------------------------------------------------------------------------------
 
-    // 4.13. Функція відправки DELETE-запиту на сервер для видалення контрагента
+    // 4.14. Функція відправки DELETE-запиту на сервер для видалення контрагента
     async function deleteCounterpartyOnServer(counterpartyId) {
         try {
             const response = await fetch(`/api/counterparties/${counterpartyId}`, {
@@ -793,7 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------
 
-    // 4.14. Прив'язка подій до кнопок "Видалити" у таблиці Контрагенти
+    // 4.15. Прив'язка подій до кнопок "Видалити" у таблиці Контрагенти
 
     // Оголошуємо функцію, яка приймає container (блок/контейнер, у якому лежить наша таблиця)
     function attachDeleteCounterpartyEvents(container) {
@@ -820,6 +800,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }) // Закриваємо цикл forEach
     } // Закриваємо функцію attachDeleteCounterpartyEvents
     // --------------------------------------------------------------------------------------------
+
+    // 4.10. Функція автоматичного оновлення <datalist> у формі договору без перезавантаження
+    async function updateCounterpartiesDatalist() {
+        try {
+            const response = await fetch('/api/counterparties');
+            if (!response.ok) return;
+            const counterparties = await response.json();
+
+            const counterpartiesList = document.getElementById('counterparties-list');
+            if (counterpartiesList) {
+                let optionsHtml = '';
+                counterparties.forEach(i => {
+                    const safeName = (i.counterparty_name || '').replace(/"/g, '"');
+                    optionsHtml += `<option value="${safeName}">`;
+                });
+                counterpartiesList.innerHTML = optionsHtml;
+            }
+        } catch (error) {
+            console.error('Помилка оновлення списку контрагентів для форми договору:', error);
+        }
+    }
+    // -------------------------------------------------------------------------------------------------------
+
 
     // ===========================================================================================
     // 5. ЛОГІКА РОБОТИ З Договорами
@@ -1049,7 +1052,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------
 
-    // Функція застосування фільтрів
+    // 5.10 Функція застосування фільтрів
     function applyContractFilter() {
         const filterSelect = document.getElementById('filter-contract-stage');
         const selectedStage = filterSelect ? filterSelect.value : '';
@@ -1189,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------
 
-    // Функція заповнення випадаючого списку користувачів для фільтра договорів за користувачами
+    // 5.11. Функція заповнення випадаючого списку користувачів для фільтра договорів за користувачами
     function populateUserFilterOptions(contracts) {
         const userSelect = document.getElementById('filter-contract-user');
         if (!userSelect) return;
@@ -1219,162 +1222,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------------
 
-    // Слухач події зміни значення у випадаючому списку фільтра за СТАТУСОМ
-    const filterContractStageSelect = document.getElementById('filter-contract-stage');
-    if (filterContractStageSelect) {
-        filterContractStageSelect.addEventListener('change', () => {
-            applyContractFilter();
-        });
-    }
-    // ------------------------------------------------------------------------------------------------
-
-    // Слухач події зміни значення у випадаючому списку фільтра за КОРИСТУВАЧЕМ
-    const filterContractUserSelect = document.getElementById('filter-contract-user');
-    if (filterContractUserSelect) {
-        filterContractUserSelect.addEventListener('change', () => {
-            applyContractFilter();
-        });
-    }
-    // -------------------------------------------------------------------------------------------------
-
-    // Слухач події для чекбокса архіву над таблицею
-    const filterArchiveCheckbox = document.getElementById('filter-contract-archive');
-    if (filterArchiveCheckbox) {
-        filterArchiveCheckbox.addEventListener('change', () => {
-            applyContractFilter();
-        });
-    }
-    // ----------------------------------------------------------------------------------------------------
-
-    // Слухач події введення тексту у поле пошуку договорів
-    const filterContractSearchInput = document.getElementById('filter-contract-search');
-    if (filterContractSearchInput) {
-        filterContractSearchInput.addEventListener('input', () => {
-            applyContractFilter();
-        });
-    }
-    // ------------------------------------------------------------------------------------------------------
-    // Селекти сортування
-    const sortContractsDateSelect = document.getElementById('sort-contracts-date');
-
-
-    // Слухач сортування за ДАТОЮ ДОГОВОРУ
-    if (sortContractsDateSelect) {
-        sortContractsDateSelect.addEventListener('change', () => {
-            // Якщо вибрали сортування тут — скидаємо селект дати завершення в дефолт
-            if (sortContractsDateSelect.value && sortContractsEndDateSelect) {
-                sortContractsEndDateSelect.value = '';
-            }
-            applyContractFilter();
-        });
-    }
-    // -------------------------------------------------------------------------------------------------------
-
-    // Слухач сортування за ДАТОЮ ЗАВЕРШЕННЯ
-    const sortContractsEndDateSelect = document.getElementById('sort-contracts-end-date');
-    if (sortContractsEndDateSelect) {
-        sortContractsEndDateSelect.addEventListener('change', () => {
-            // Якщо вибрали сортування тут — скидаємо селект дати договору в дефолт
-            if (sortContractsEndDateSelect.value && sortContractsDateSelect) {
-                sortContractsDateSelect.value = '';
-            }
-            applyContractFilter();
-        });
-    }
-    // -------------------------------------------------------------------------------------------------------
-
-    // Слухачі подій для фільтування договорів по датах 
-    ['filter-contract-date-from', 'filter-contract-date-to', 'filter-end-date-from', 'filter-end-date-to'].forEach(id => {
-        const input = document.getElementById(id);
-        if (input) {
-            input.addEventListener('change', () => {
-                applyContractFilter();
-            });
-        }
-    });
-    // --------------------------------------------------------------------------------------------------------------
-
-    // Слухач події зміни значення у випадаючому списку фільтра за ВАЛЮТОЮ
-    const filterContractCurrencySelect = document.getElementById('filter-contract-currency');
-    if (filterContractCurrencySelect) {
-        filterContractCurrencySelect.addEventListener('change', () => {
-            applyContractFilter();
-        });
-    }
-    // -----------------------------------------------------------------------------------------------------------------
-
-    // Слухач події зміни значення у випадаючому списку фільтра за ТИПОМ ДОГОВОРУ
-    const filterContractTypeSelect = document.getElementById('filter-contract-type');
-    if (filterContractTypeSelect) {
-        filterContractTypeSelect.addEventListener('change', () => {
-            applyContractFilter();
-        });
-    }
-    // ----------------------------------------------------------------------------------------------
-
-    // Чітке та контрольоване скидання всіх фільтрів і сортувань
-    function resetAllContractFilters() {
-        // 1. Очищаємо текстовий пошук
-        const searchInput = document.getElementById('filter-contract-search');
-        if (searchInput) searchInput.value = '';
-
-        // 2. Скидаємо селект статусу
-        const filterStage = document.getElementById('filter-contract-stage');
-        if (filterStage) filterStage.value = '';
-
-        // 3. Скидаємо селект користувача
-        const filterUser = document.getElementById('filter-contract-user');
-        if (filterUser) filterUser.value = '';
-
-        // 4. Скидаємо селекти сортування
-        const sortSelect = document.getElementById('sort-contracts-end-date');
-        if (sortSelect) sortSelect.value = '';
-
-        const sortDateSelect = document.getElementById('sort-contracts-date');
-        if (sortDateSelect) sortDateSelect.value = '';
-
-        // 5. Скидаємо поля періодів дат
-        const dateFrom = document.getElementById('filter-contract-date-from');
-        if (dateFrom) dateFrom.value = '';
-
-        const dateTo = document.getElementById('filter-contract-date-to');
-        if (dateTo) dateTo.value = '';
-
-        const endDateFrom = document.getElementById('filter-end-date-from');
-        if (endDateFrom) endDateFrom.value = '';
-
-        const endDateTo = document.getElementById('filter-end-date-to');
-        if (endDateTo) endDateTo.value = '';
-
-        // 6. Знімаємо галочку з архіву
-        const archiveCheckbox = document.getElementById('filter-contract-archive');
-        if (archiveCheckbox) archiveCheckbox.checked = false;
-
-        // 7. Скидаємо селект валюти
-        const filterCurrency = document.getElementById('filter-contract-currency');
-        if (filterCurrency) filterCurrency.value = '';
-
-        // 8. Скидаємо селект типу договору
-        const filterType = document.getElementById('filter-contract-type');
-        if (filterType) filterType.value = '';
-
-        // Запускаємо оновлення таблиці з повним списком
-        applyContractFilter();
-    }
-    // ---------------------------------------------------------------------------------------------------
-
-    // Підключаємо слухач події на кнопку скидання
-    const btnResetFilters = document.getElementById('btn-reset-filters');
-    if (btnResetFilters) {
-        btnResetFilters.addEventListener('click', () => {
-            resetAllContractFilters();
-        });
-    }
-    // ------------------------------------------------------------------------------------------------
-
-    
-
-    // 5.10. Функція відображення списку договорів у вигляді таблиці
+    // 5.12. Функція відображення списку договорів у вигляді таблиці
     function renderContracts(contracts) {
         const container = document.getElementById('contracts-list-container');
         container.innerHTML = '';
@@ -1476,7 +1324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------------
 
-    // 5.10.1 Функція підрахунку та виведення підсумків у верхні картки-віджети
+    // 5.13. Функція підрахунку та виведення підсумків у верхні картки-віджети
     function calculateTableTotals(contracts) {
         const totals = {
             'UAH': { total: 0, paid: 0, shipped: 0 },
@@ -1519,7 +1367,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------
 
-    // 5.11. Функція завантаження даних одного договору за ID для редагування (GET)
+    // 5.14. Функція завантаження даних одного договору за ID для редагування (GET)
     async function loadContractDetails(contractId) {
         try {
             const response = await fetch(`/api/contracts/${contractId}`);
@@ -1573,7 +1421,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 5.12. Прив'язка подій до кнопок "Редагувати" у таблиці договорів
+    // 5.15. Прив'язка подій до кнопок "Редагувати" у таблиці договорів
     function attachEditContractEvents(container) {
         const editButtons = container.querySelectorAll('.btn-edit-contract');
         editButtons.forEach(btn => {
@@ -1585,7 +1433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------
 
-    // 5.13. Функція відправки DELETE-запиту на сервер для видалення договору
+    // 5.16. Функція відправки DELETE-запиту на сервер для видалення договору
     async function deleteContractOnServer(contractId) {
         try {
             const response = await fetch(`/api/contracts/${contractId}`, {
@@ -1605,7 +1453,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------
 
-    // 5.14. Прив'язка подій до кнопок "Видалити" у таблиці Договори
+    // 5.17. Прив'язка подій до кнопок "Видалити" у таблиці Договори
     function attachDeleteContractEvents(container) {
         const deleteButtons = container.querySelectorAll('.btn-delete-contract');
 
@@ -1621,7 +1469,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // --------------------------------------------------------------------------------------------
 
-    // Функція захисту від редагування обраного контрагента
+    // 5.18. Функція захисту від редагування обраного контрагента
     function setupProtectedDatalist(inputId, datalistId) {
         const inputElement = document.getElementById(inputId);
         const datalistElement = document.getElementById(datalistId);
@@ -1650,6 +1498,163 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // --------------------------------------------------------------------------------------------------------
 
+
+
+    // 5.19. Слухач події зміни значення у випадаючому списку фільтра за СТАТУСОМ
+    const filterContractStageSelect = document.getElementById('filter-contract-stage');
+    if (filterContractStageSelect) {
+        filterContractStageSelect.addEventListener('change', () => {
+            applyContractFilter();
+        });
+    }
+    // ------------------------------------------------------------------------------------------------
+
+    // 5.20. Слухач події зміни значення у випадаючому списку фільтра за КОРИСТУВАЧЕМ
+    const filterContractUserSelect = document.getElementById('filter-contract-user');
+    if (filterContractUserSelect) {
+        filterContractUserSelect.addEventListener('change', () => {
+            applyContractFilter();
+        });
+    }
+    // -------------------------------------------------------------------------------------------------
+
+    // 5.21. Слухач події для чекбокса архіву над таблицею
+    const filterArchiveCheckbox = document.getElementById('filter-contract-archive');
+    if (filterArchiveCheckbox) {
+        filterArchiveCheckbox.addEventListener('change', () => {
+            applyContractFilter();
+        });
+    }
+    // ----------------------------------------------------------------------------------------------------
+
+    // 5.22. Слухач події введення тексту у поле пошуку договорів
+    const filterContractSearchInput = document.getElementById('filter-contract-search');
+    if (filterContractSearchInput) {
+        filterContractSearchInput.addEventListener('input', () => {
+            applyContractFilter();
+        });
+    }
+    // ------------------------------------------------------------------------------------------------------
+    
+    // 5.23. Слухач сортування за ДАТОЮ ДОГОВОРУ
+    
+    // Селекти сортування
+    const sortContractsDateSelect = document.getElementById('sort-contracts-date');
+    
+    if (sortContractsDateSelect) {
+        sortContractsDateSelect.addEventListener('change', () => {
+            // Якщо вибрали сортування тут — скидаємо селект дати завершення в дефолт
+            if (sortContractsDateSelect.value && sortContractsEndDateSelect) {
+                sortContractsEndDateSelect.value = '';
+            }
+            applyContractFilter();
+        });
+    }
+    // -------------------------------------------------------------------------------------------------------
+
+    // 5.24. Слухач сортування за ДАТОЮ ЗАВЕРШЕННЯ
+    const sortContractsEndDateSelect = document.getElementById('sort-contracts-end-date');
+    if (sortContractsEndDateSelect) {
+        sortContractsEndDateSelect.addEventListener('change', () => {
+            // Якщо вибрали сортування тут — скидаємо селект дати договору в дефолт
+            if (sortContractsEndDateSelect.value && sortContractsDateSelect) {
+                sortContractsDateSelect.value = '';
+            }
+            applyContractFilter();
+        });
+    }
+    // -------------------------------------------------------------------------------------------------------
+
+    // 5.25. Слухачі подій для фільтування договорів по датах 
+    ['filter-contract-date-from', 'filter-contract-date-to', 'filter-end-date-from', 'filter-end-date-to'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) {
+            input.addEventListener('change', () => {
+                applyContractFilter();
+            });
+        }
+    });
+    // --------------------------------------------------------------------------------------------------------------
+
+    // 5.26. Слухач події зміни значення у випадаючому списку фільтра за ВАЛЮТОЮ
+    const filterContractCurrencySelect = document.getElementById('filter-contract-currency');
+    if (filterContractCurrencySelect) {
+        filterContractCurrencySelect.addEventListener('change', () => {
+            applyContractFilter();
+        });
+    }
+    // -----------------------------------------------------------------------------------------------------------------
+
+    // 5.27. Слухач події зміни значення у випадаючому списку фільтра за ТИПОМ ДОГОВОРУ
+    const filterContractTypeSelect = document.getElementById('filter-contract-type');
+    if (filterContractTypeSelect) {
+        filterContractTypeSelect.addEventListener('change', () => {
+            applyContractFilter();
+        });
+    }
+    // ----------------------------------------------------------------------------------------------
+
+    // 5.28. Чітке та контрольоване скидання всіх фільтрів і сортувань
+    function resetAllContractFilters() {
+        // 1. Очищаємо текстовий пошук
+        const searchInput = document.getElementById('filter-contract-search');
+        if (searchInput) searchInput.value = '';
+
+        // 2. Скидаємо селект статусу
+        const filterStage = document.getElementById('filter-contract-stage');
+        if (filterStage) filterStage.value = '';
+
+        // 3. Скидаємо селект користувача
+        const filterUser = document.getElementById('filter-contract-user');
+        if (filterUser) filterUser.value = '';
+
+        // 4. Скидаємо селекти сортування
+        const sortSelect = document.getElementById('sort-contracts-end-date');
+        if (sortSelect) sortSelect.value = '';
+
+        const sortDateSelect = document.getElementById('sort-contracts-date');
+        if (sortDateSelect) sortDateSelect.value = '';
+
+        // 5. Скидаємо поля періодів дат
+        const dateFrom = document.getElementById('filter-contract-date-from');
+        if (dateFrom) dateFrom.value = '';
+
+        const dateTo = document.getElementById('filter-contract-date-to');
+        if (dateTo) dateTo.value = '';
+
+        const endDateFrom = document.getElementById('filter-end-date-from');
+        if (endDateFrom) endDateFrom.value = '';
+
+        const endDateTo = document.getElementById('filter-end-date-to');
+        if (endDateTo) endDateTo.value = '';
+
+        // 6. Знімаємо галочку з архіву
+        const archiveCheckbox = document.getElementById('filter-contract-archive');
+        if (archiveCheckbox) archiveCheckbox.checked = false;
+
+        // 7. Скидаємо селект валюти
+        const filterCurrency = document.getElementById('filter-contract-currency');
+        if (filterCurrency) filterCurrency.value = '';
+
+        // 8. Скидаємо селект типу договору
+        const filterType = document.getElementById('filter-contract-type');
+        if (filterType) filterType.value = '';
+
+        // Запускаємо оновлення таблиці з повним списком
+        applyContractFilter();
+    }
+    // ---------------------------------------------------------------------------------------------------
+
+    // 5.29. Підключаємо слухач події на кнопку скидання
+    const btnResetFilters = document.getElementById('btn-reset-filters');
+    if (btnResetFilters) {
+        btnResetFilters.addEventListener('click', () => {
+            resetAllContractFilters();
+        });
+    }
+    // ------------------------------------------------------------------------------------------------
+
+        
     // ===========================================================================================
     // 6. ЛОГІКА РОБОТИ ЗІ СПЕЦИФІКАЦІЯМИ
     // ===========================================================================================
@@ -1814,8 +1819,9 @@ document.addEventListener('DOMContentLoaded', () => {
             updateSpecificationTotals();
         });
     }
+    // ------------------------------------------------------------------------------------------------------
 
-    // Додаємо також слухач на зміну самого курсу валюти
+    // 6.4. Додаємо також слухач на зміну самого курсу валюти
     if (inputSpecCurrencyRate) {
         inputSpecCurrencyRate.addEventListener('input', () => {
             updateSpecificationTotals(); // <--- Перераховуємо при введенні цифр у поле курсу
@@ -1823,7 +1829,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------
 
-    // 6.4. Обробник кліку на кнопку "Додати специфікацію" у формі договору
+    // 6.5. Обробник кліку на кнопку "Додати специфікацію" у формі договору
     if (btnOpenModalSpecification) {
         btnOpenModalSpecification.addEventListener('click', () => {
             // Перевіряємо, чи збережено договір (чи є значення в інпуті contract-id)
@@ -1848,7 +1854,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------
 
-    // 6.5. Функція закриття модального вікна специфікацій
+    // 6.6. Функція закриття модального вікна специфікацій
     function closeAddSpecificationModal() {
         if (modalAddSpecification) {
             modalAddSpecification.close();
@@ -1856,7 +1862,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------
 
-    // 6.6. Обробник кліку на хрестик модального вікна специфікацій
+    // 6.7. Обробник кліку на хрестик модального вікна специфікацій
     if (btnCloseModalSpecification) {
         btnCloseModalSpecification.addEventListener('click', () => {
             closeAddSpecificationModal();
@@ -1864,7 +1870,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------
 
-    // 6.7. Функція завантаження товарів для випадаючих списків у формі специфікації
+    // 6.8. Функція завантаження товарів для випадаючих списків у формі специфікації
     async function loadProductsForSelect() {
         try {
             const response = await fetch('/api/products');
@@ -1894,7 +1900,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------
 
-    // 6.8. Функція автозаповнення ціни при виборі товару
+    // 6.9. Функція автозаповнення ціни при виборі товару
     function attachRowProductSelectEvent(row) {
         // Шукаємо інпут за його атрибутом name="product-name" у межах поточного рядка
         const productInput = row.querySelector('input[name="product-name"]');
@@ -1927,7 +1933,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------
 
-    // 6.9. Функція розрахунку вартості конкретного рядка товару
+    // 6.10. Функція розрахунку вартості конкретного рядка товару
     function calculateRowCost(row) {
         const qtyInput = row.querySelector('input[name="product-qty"]');
         const priceInput = row.querySelector('input[name="product-price"]');
@@ -1950,10 +1956,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------------------------
 
-    // 6.10. Прив'язка подій до:
-    // 1. Введення кількості
-    // 2. Введення ціни для розрахунку
-    // 3. Відкриття міні-вікна оплат/відвантажень
+    // 6.11. Прив'язка подій до:
+    // - Введення кількості
+    // - Введення ціни для розрахунку
+    // - Відкриття міні-вікна оплат/відвантажень
     function attachRowEvents(row) {
         const qtyInput = row.querySelector('input[name="product-qty"]');
         const priceInput = row.querySelector('input[name="product-price"]');
@@ -1979,7 +1985,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------
 
-    // 6.11. Функція динамічного додавання нового рядка товару до таблиці специфікації
+    // 6.12. Функція динамічного додавання нового рядка товару до таблиці специфікації
     function addNewSpecificationRow(productData = null) {
         const tbody = document.querySelector('#modal-add-specification .spec-products-table tbody');
         if (!tbody) return;
@@ -2064,7 +2070,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------
 
-    // 6.12. Підключаємо події для всіх наявних рядків таблиці
+    // 6.13. Підключаємо події для всіх наявних рядків таблиці
     const rows = modalAddSpecification.querySelectorAll('tbody tr');
     rows.forEach(row => {
 
@@ -2080,7 +2086,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------------------------------------
 
 
-    // 6.13 Обробник кліку на кнопку додавання нового рядка товару
+    // 6.14 Обробник кліку на кнопку додавання нового рядка товару
     const btnAddSpecRow = document.getElementById('btn-add-row'); // або ваш селектор кнопки "+ Додати товар"
     if (btnAddSpecRow) {
         btnAddSpecRow.addEventListener('click', () => {
@@ -2089,7 +2095,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------------
 
-    // 6.14. Функція перерахунку загальних підсумків специфікації (вартість, оплати, відвантаження)
+    // 6.15. Функція перерахунку загальних підсумків специфікації (вартість, оплати, відвантаження)
     function updateSpecificationTotals() {
         const tbody = document.querySelector('#modal-add-specification .spec-products-table tbody');
         if (!tbody) return;
@@ -2155,7 +2161,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------------
 
-    // 6.15. Функція збору даних зі специфікації для відправки на сервер
+    // 6.16. Функція збору даних зі специфікації для відправки на сервер
     function getSpecificationFormData() {
         const specNumber = document.getElementById('spec-number').value.trim();
         const currency = document.getElementById('spec-currency').value;
@@ -2225,7 +2231,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------
 
-    // 6.16. Відправка даних специфікації на сервер (POST / PUT)
+    // 6.17. Відправка даних специфікації на сервер (POST / PUT)
     async function sendSpecificationOnServer(contractId, specId, specData) {
         try {
             let url = `/api/contracts/${contractId}/specifications`;
@@ -2259,7 +2265,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------
 
-    // 6.17. Обробник кліку на кнопку "Зберегти специфікацію"
+    // 6.18. Обробник кліку на кнопку "Зберегти специфікацію"
     const btnSaveSpecification = document.getElementById('btn-save-specification');
     if (btnSaveSpecification) {
         btnSaveSpecification.addEventListener('click', async () => {
@@ -2286,7 +2292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------------------------
 
-    // 6.18. Функція завантаження та відображення специфікацій у формі договору
+    // 6.19. Функція завантаження та відображення специфікацій у формі договору
     async function loadContractSpecifications(contractId) {
         const container = document.getElementById('contract-specifications-container'); // Блок у правій колонці праворуч від полів договору
         if (!container) return;
@@ -2459,7 +2465,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------------
 
-    // 6.19. Допоміжна функція для обробки завантаження та видалення документів специфікації
+    // 6.20. Допоміжна функція для обробки завантаження та видалення документів специфікації
     function attachSpecificationDocumentEvents(container, contractId) {
         // Завантаження файлу
         container.querySelectorAll('.btn-upload-spec-doc').forEach(btn => {
@@ -2517,7 +2523,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------
 
-    // 6.20. Допоміжна функція для визначення стилю дедлайну
+    // 6.21. Допоміжна функція для визначення стилю дедлайну
     function getDeadlineStyle(deadlineStr, currentFactSum, totalCost) {
         if (!deadlineStr) return '';
 
@@ -2549,7 +2555,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------------------------
 
-    // 6.21. Прив'язка подій до кнопок керування специфікаціями (Редагувати / Видалити)
+    // 6.22. Прив'язка подій до кнопок керування специфікаціями (Редагувати / Видалити)
     function attachSpecificationActionEvents(container, contractId) {
         // Кнопки видалення специфікації
         const deleteButtons = container.querySelectorAll('.btn-delete-spec');
@@ -2573,22 +2579,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------------------------
 
-    // 6.22. Форматування та заміна крапки на кому при виході з поля (blur) для цін та загальної суми
-    document.addEventListener('blur', (e) => {
-        if (e.target.matches('input[name="product-price"], #spec-total-amount-in-uah')) {
-            let val = e.target.value.replace(/\s/g, '').replace(',', '.');
-            let num = parseFloat(val);
-            if (!isNaN(num)) {
-                // Форматуємо за українським стандартом з пробілами для тисяч і комою
-                e.target.value = num.toLocaleString('uk-UA', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-            }
-        }
-    }, true);
-    // ------------------------------------------------------------------------------------------------------------
-
+    
     // 6.23. Функція видалення специфікації на сервері (DELETE)
     async function deleteSpecificationOnServer(specId, contractId) {
         try {
@@ -3073,7 +3064,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 10.1. Функція завантаження та рендерингу дедлайнів на головній сторінці
     // Глобальний кеш для дедлайнів на головній сторінці
-    let deadlinesCacheList = [];
+    
 
     function loadDashboardDeadlines() {
         const container = document.getElementById('dashboard-deadlines-container');
@@ -3279,6 +3270,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, true);
     // ------------------------------------------------------------------------------------------------------------
+
+    // 11.5. Форматування та заміна крапки на кому при виході з поля (blur) для цін та загальної суми
+    document.addEventListener('blur', (e) => {
+        if (e.target.matches('input[name="product-price"], #spec-total-amount-in-uah')) {
+            let val = e.target.value.replace(/\s/g, '').replace(',', '.');
+            let num = parseFloat(val);
+            if (!isNaN(num)) {
+                // Форматуємо за українським стандартом з пробілами для тисяч і комою
+                e.target.value = num.toLocaleString('uk-UA', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+        }
+    }, true);
+    // ------------------------------------------------------------------------------------------------------------
+
 
     // ===========================================================================================
     // 12. Пересування модальних вікон (Drag & Drop за .modal-header)
