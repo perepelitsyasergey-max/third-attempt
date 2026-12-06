@@ -11,13 +11,17 @@
 // 1.4. Елементи вкладки "Контрагенти"
 // 1.5. Елементи вкладки "Договори"
 // 1.6. Елементи вкладки "Специфікації" (усередині договору)
+// 1.7. Елементи валюти та курсу
+// 1.8. Масив для зберігання завантажених товарів та їх цін — productsCache
+// 1.9. Кеш для договорів — contractsCacheList, currentFilteredContracts
 
 // 2. ПЕРЕМИКАННЯ ВКЛАДОК
 // 2.1. Перемикання активної вкладки — switchTab()
 // 2.2. Обробники подій для кнопок вкладок та активація
-// 2.3. Початкова активація вкладки "Договори" при завантаженні сторінки
-// 3. ЛОГІКА РОБОТИ З ТОВАРАМИ
+// 2.3. Початкова активація вкладки при завантаженні сторінки
+// 2.4. Активація захисту полів контрагентів — setupProtectedDatalist()
 
+// 3. ЛОГІКА РОБОТИ З ТОВАРАМИ
 // 3.1. Відкриття модального вікна для створення товару — openAddProductModal()
 // 3.2. Обробник кліку на кнопку "Додати товар"
 // 3.3. Закриття модального вікна "Товари" — closeAddProductModal()
@@ -35,17 +39,19 @@
 // 4. ЛОГІКА РОБОТИ З КОНТРАГЕНТАМИ
 // 4.1. Відкриття модального вікна для створення контрагента — openAddCounterpartyModal()
 // 4.2. Обробник кліку на кнопку "Додати Контрагента"
-// 4.3. Закриття модального вікна "Контрагенти" — closeAddCounterpartyModal()
-// 4.4. Обробник кліку на хрестик модального вікна "Контрагенти"
-// 4.5. Збір даних з форми контрагента — getCounterpartyFormData()
-// 4.6. Відправка даних контрагента на сервер (POST / PUT) — sendCounterpartyOnServer()
-// 4.7. Обробник кліку на кнопку "Зберегти" у модальному вікні контрагента
-// 4.8. Завантаження всіх контрагентів з сервера (GET) — loadCounterparties()
-// 4.9. Відображення списку контрагентів у вигляді таблиці — renderCounterparties()
-// 4.10. Завантаження даних контрагента для редагування — loadCounterpartyDetalis()
-// 4.11. Прив'язка подій до кнопок "Редагувати" у таблиці контрагентів — attachEditCounterpartyEvents()
-// 4.12. Видалення контрагента на сервері (DELETE) — deleteCounterpartyOnServer()
-// 4.13. Прив'язка подій до кнопок "Видалити" у таблиці контрагентів — attachDeleteCounterpartyEvents()
+// 4.3. Обробник кліку на кнопку швидкого додавання контрагента у формі договору
+// 4.4. Закриття модального вікна "Контрагенти" — closeAddCounterpartyModal()
+// 4.5. Обробник кліку на хрестик модального вікна "Контрагенти"
+// 4.6. Збір даних з форми контрагента — getCounterpartyFormData()
+// 4.7. Відправка даних контрагента на сервер (POST / PUT) — sendCounterpartyOnServer()
+// 4.8. Обробник кліку на кнопку "Зберегти" у модальному вікні контрагента
+// 4.9. Завантаження всіх контрагентів з сервера (GET) — loadCounterparties()
+// 4.10. Автоматичне оновлення <datalist> у формі договору — updateCounterpartiesDatalist()
+// 4.11. Відображення списку контрагентів у вигляді таблиці — renderCounterparties()
+// 4.12. Завантаження даних контрагента для редагування — loadCounterpartyDetalis()
+// 4.13. Прив'язка подій до кнопок "Редагувати" у таблиці контрагентів — attachEditCounterpartyEvents()
+// 4.14. Видалення контрагента на сервері (DELETE) — deleteCounterpartyOnServer()
+// 4.15. Прив'язка подій до кнопок "Видалити" у таблиці контрагентів — attachDeleteCounterpartyEvents()
 
 // 5. ЛОГІКА РОБОТИ З ДОГОВОРАМИ
 // 5.1. Відкриття модального вікна для створення договору — openAddContracttModal()
@@ -55,16 +61,19 @@
 // 5.5. Збір даних з форми договору — getContractFormData()
 // 5.6. Відправка даних договору на сервер (POST / PUT) — sendContractOnServer()
 // 5.7. Обробник кліку на кнопку "Зберегти" у модальному вікні договору
-// 5.8. Завантаження контрагентів для списку, що випадає — loadCounterpartiesForSelect()
-// 5.9. Завантаження всіх договорів з сервера (GET) — loadContracts()
+// 5.8. Завантаження контрагентів для випадаючих списків — loadCounterpartiesForSelect()
+// 5.9. Завантаження всіх договорів з сервера (GET), фільтрація та сортування — loadContracts(), applyContractFilter(), populateUserFilterOptions(), resetAllContractFilters()
 // 5.10. Відображення списку договорів у вигляді таблиці — renderContracts()
+// 5.10.1. Підрахунок та виведення підсумків у верхні картки-віджети — calculateTableTotals()
 // 5.11. Завантаження даних договору за ID для редагування — loadContractDetails()
 // 5.12. Прив'язка подій до кнопок "Редагувати" у таблиці договорів — attachEditContractEvents()
+// 5.13. Видалення договору на сервері (DELETE) — deleteContractOnServer()
+// 5.14. Прив'язка подій до кнопок "Видалити" у таблиці договорів — attachDeleteContractEvents()
 
 // 6. ЛОГІКА РОБОТИ ЗІ СПЕЦИФІКАЦІЯМИ
 // 6.1. Оновлення стану поля курсу залежно від обраної валюти — updateCurrencyRateState()
 // 6.2. Відкриття модального вікна створення/редагування специфікації — openAddSpecificationModal()
-// 6.3. Обробник зміни значення валюти
+// 6.3. Обробник зміни значення валюти та курсу
 // 6.4. Обробник кліку на кнопку "Додати специфікацію" у формі договору
 // 6.5. Закриття модального вікна специфікацій — closeAddSpecificationModal()
 // 6.6. Обробник кліку на хрестик модального вікна специфікацій
@@ -74,20 +83,52 @@
 // 6.10. Прив'язка подій введення кількості, ціни та виклику оплат/відвантажень — attachRowEvents()
 // 6.11. Динамічне додавання нового рядка товару — addNewSpecificationRow()
 // 6.12. Ініціалізація подій для існуючих рядків таблиці
-// 6.13. Перерахунок загальних підсумків специфікації — updateSpecificationTotals()
-// 6.14. Збір даних специфікації для відправки — getSpecificationFormData()
-// 6.15. Відправка даних специфікації на сервер (POST) — sendSpecificationOnServer()
-// 6.16. Обробник кліку на кнопку "Зберегти специфікацію"
-// 6.17. Завантаження та відображення специфікацій договору — loadContractSpecifications()
-// 6.18. Прив'язка подій до кнопок керування специфікаціями — attachSpecificationActionEvents()
-// 6.19. Видалення специфікації на сервері (DELETE) — deleteSpecificationOnServer()
-// 6.20. Відображення підрахованих сум договору за валютами — updateContractTotalsDisplay()
+// 6.13. Обробник кліку на кнопку додавання нового рядка товару
+// 6.14. Перерахунок загальних підсумків специфікації — updateSpecificationTotals()
+// 6.15. Збір даних специфікації для відправки — getSpecificationFormData()
+// 6.16. Відправка даних специфікації на сервер (POST / PUT) — sendSpecificationOnServer()
+// 6.17. Обробник кліку на кнопку "Зберегти специфікацію"
+// 6.18. Завантаження та відображення специфікацій договору — loadContractSpecifications()
+// 6.19. Обробка завантаження та видалення документів специфікації — attachSpecificationDocumentEvents()
+// 6.20. Визначення стилю дедлайну — getDeadlineStyle()
+// 6.21. Прив'язка подій до кнопок керування специфікаціями — attachSpecificationActionEvents()
+// 6.22. Форматування та заміна крапки на кому при виході з поля (blur) для цін та загальної суми
+// 6.23. Видалення специфікації на сервері (DELETE) — deleteSpecificationOnServer()
+// 6.24. Відображення підрахованих сум договору за валютами — updateContractTotalsDisplay()
+// 6.25. Універсальний захист числових полів специфікацій та живий перерахунок
 
 // 7. ОПЛАТИ ТА ВІДВАНТАЖЕННЯ (МІНІ-ВІКНО)
-// 7.1. Відкриття міні-вікна оплат і відвантажень для рядка товару — openPayShipModal()
-// 7.2. Додавання рядка запису оплат/відвантажень у модальне вікно — addPayShipRowToModal()
-// 7.3. Збереження даних з міні-вікна та оновлення підсумків
+// 7.1. Змінні міні-вікна оплат і відвантажень
+// 7.2. Відкриття міні-вікна для конкретного рядка товару — openPayShipModal()
+// 7.3. Закриття міні-вікна
+// 7.4. Додавання нового рядка у таблицю міні-вікна — addPayShipRowToModal()
+// 7.5. Додавання слухача подій для створення нового рядка
+// 7.6. Збереження даних з міні-вікна у рядок товару та перерахунок підсумків
 
+// 8. ЛОГІКА РОБОТИ З ДОКУМЕНТАМИ ДОГОВОРУ
+// 8.1. Завантаження та відображення списку документів договору — loadContractDocuments()
+// 8.2. Обробник кліку на кнопку "Завантажити документ"
+// 8.3. Видалення документа на сервері (DELETE) — deleteDocumentOnServer()
+// 8.4. Прив'язка подій до кнопок видалення документів у списку — attachDocumentDeleteEvents()
+
+// 9. ЛОГІКА РОБОТИ ЕКСПОРТУ ДАНИХ (EXCEL)
+// 9.1. Функція експорту відфільтрованих договорів в Excel — exportContractsToExcel()
+// 9.2. Прив'язка події кліку до кнопки експорту
+
+// 10. ЗАВАНТАЖЕННЯ ТА РЕНДЕРИНГ ДЕДЛАЙНІВ
+// 10.1. Завантаження дедлайнів на головній сторінці — loadDashboardDeadlines()
+// 10.2. Рендеринг списку дедлайнів із урахуванням фільтра — renderDashboardDeadlines()
+// 10.3. Слухач події зміни фільтра категорій дедлайнів
+// 10.4. Слухач кліків по номерах договорів у таблиці дедлайнів
+
+// 11. ЗАГАЛЬНІ ФУНКЦІЇ
+// 11.1. Форматування грошових сум — formatMoney()
+// 11.2. Перетворення дати з "РРРР-ММ-ДД" у "ДД.ММ.РРРР" — formatDateUA()
+// 11.3. Спливаюче сповіщення — showToast()
+// 11.4. Очищення форматування при кліку/фокусі на числове поле (focus)
+
+// 12. ПЕРЕСУВАННЯ МОДАЛЬНИХ ВІКОН (DRAG & DROP ЗА .modal-header)
+// 12.1. Пересування модальних вікон (Drag & Drop за .modal-header)
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -139,13 +180,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalAddSpecification = document.getElementById('modal-add-specification');
     const formAddSpecification = document.getElementById('form-add-specification');
 
-    // Елементи валюти та курсу
+    // 1.7. Елементи валюти та курсу
     const selectSpecCurrency = document.getElementById('spec-currency');
     const inputSpecCurrencyRate = document.getElementById('spec-currency-rate');
 
-    // Масив для зберігання завантажених товарів та їх цін
+    // 1.8. Масив для зберігання завантажених товарів та їх цін
     let productsCache = [];
-    // КЕШ ДЛЯ ДОГОВОРІВ. Використовуєтьсч
+
+    // 1.9.КЕШ ДЛЯ ДОГОВОРІВ. Використовуєтьсч
     let contractsCacheList = [];
     let currentFilteredContracts = [];
 
@@ -204,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDashboardDeadlines();
     // -----------------------------------------------------------------------------------------------
 
-    // Активація захисту полів контрагентів: дозволяє швидкий пошук через datalist,
+    // 2.4. Активація захисту полів контрагентів: дозволяє швидкий пошук через datalist,
     // але запобігає випадковому ручному редагуванню чи введенню стороннього тексту (опечаток/пробілів)
     setupProtectedDatalist('counterparty-1', 'counterparties-list');
     setupProtectedDatalist('counterparty-2', 'counterparties-list');
@@ -476,7 +518,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })
     // -----------------------------------------------------------------------------------------------
 
-    // НОВИЙ ОБРОБНИК: Кнопка швидкого додавання контрагента всередині форми створення/редагування договору
+    // 4.3. НОВИЙ ОБРОБНИК: Кнопка швидкого додавання контрагента всередині форми створення/редагування договору
     const btnQuickAddCounterparty = document.getElementById('btn-quick-add-counterparty');
     if (btnQuickAddCounterparty) {
         btnQuickAddCounterparty.addEventListener('click', () => {
@@ -485,17 +527,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------------------
 
-    // 4.3. Функція закриття модального вікна Контрагенти
+    // 4.4. Функція закриття модального вікна Контрагенти
     function closeAddCounterpartyModal() {
         modalAddCounterparty.close();
     }
     // -----------------------------------------------------------------------------------------------
 
-    // 4.4. Обробник кліку на хрестик модального вікна Контрагенти
+    // 4.5. Обробник кліку на хрестик модального вікна Контрагенти
     btnCloseModalCounterparty.addEventListener('click', closeAddCounterpartyModal);
     // -----------------------------------------------------------------------------------------------
 
-    // 4.5. Функція збору даних з форми Контрагента
+    // 4.6. Функція збору даних з форми Контрагента
     function getCounterpartyFormData() {
         // Збираємо всі поля форми Контрагента (з атрибутом name) у спеціальний об'єкт FormData
         const formData = new FormData(formAddCounterparty);
@@ -534,7 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------
 
-    // 4.6. Відправка даних створеного або відредагованого Контрагента на сервер (POST / PUT)
+    // 4.7. Відправка даних створеного або відредагованого Контрагента на сервер (POST / PUT)
     async function sendCounterpartyOnServer(counterpartyData) {
         try {
 
@@ -588,7 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------
 
-    // 4.7. Обробник кліку на кнопку "Зберегти" у модальному вікні
+    // 4.8. Обробник кліку на кнопку "Зберегти" у модальному вікні
     if (btnSaveCounterparty) {
         // Перевіряємо, чи існує кнопка "Зберегти контрагента" на сторінці (щоб уникнути помилки, якщо елемент null)
 
@@ -629,7 +671,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Закриваємо блок перевірки if (btnSaveCounterparty)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // 4.8. Функція завантаження всіх Контрагентів з сервера (GET)
+    // 4.9. Функція завантаження всіх Контрагентів з сервера (GET)
     async function loadCounterparties() {
         try {
             const response = await fetch('/api/counterparties');
@@ -649,7 +691,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------------------------
 
-    // 4.9. Функція автоматичного оновлення <datalist> у формі договору без перезавантаження
+    // 4.10. Функція автоматичного оновлення <datalist> у формі договору без перезавантаження
     async function updateCounterpartiesDatalist() {
         try {
             const response = await fetch('/api/counterparties');
@@ -671,7 +713,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------------------------------------------------------------------------
 
-    // 4.10. Функція відображення списку контрагентів у вигляді таблиці
+    // 4.11. Функція відображення списку контрагентів у вигляді таблиці
     function renderCounterparties(counterparties) {
         const container = document.getElementById('counterparties-list-container');
         container.innerHTML = '';
@@ -728,7 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------
 
-    // 4.11. Функція завантаження даних одного Контрагента для редагування (GET) та відкриття модального вікна
+    // 4.12. Функція завантаження даних одного Контрагента для редагування (GET) та відкриття модального вікна
     async function loadCounterpartyDetalis(counterpartyId) {
         try {
             const response = await fetch(`/api/counterparties/${counterpartyId}`);
@@ -757,7 +799,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------------------
 
-    // 4.12. Прив'язка подій до кнопок "Редагувати" Контрагента у таблиці
+    // 4.13. Прив'язка подій до кнопок "Редагувати" Контрагента у таблиці
 
     function attachEditCounterpartyEvents(container) {
         const editButtons = container.querySelectorAll('.btn-edit-counterparty');
@@ -770,7 +812,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // --------------------------------------------------------------------------------------
 
-    // 4.13. Функція відправки DELETE-запиту на сервер для видалення контрагента
+    // 4.14. Функція відправки DELETE-запиту на сервер для видалення контрагента
     async function deleteCounterpartyOnServer(counterpartyId) {
         try {
             const response = await fetch(`/api/counterparties/${counterpartyId}`, {
@@ -793,7 +835,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------
 
-    // 4.14. Прив'язка подій до кнопок "Видалити" у таблиці Контрагенти
+    // 4.15. Прив'язка подій до кнопок "Видалити" у таблиці Контрагенти
 
     // Оголошуємо функцію, яка приймає container (блок/контейнер, у якому лежить наша таблиця)
     function attachDeleteCounterpartyEvents(container) {
@@ -993,7 +1035,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------------------
 
-    // 5.8. Функція завантаження контрагентів для випадаючих списків у формі створення договору
+    // 5.8. Функція завантаження контрагентів для випадаючих списків у полях контрагент 1, 2 у формі створення договору
     async function loadCounterpartiesForSelect() {
         try {
             const response = await fetch('/api/counterparties');
@@ -1372,7 +1414,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------
 
-    
+
 
     // 5.10. Функція відображення списку договорів у вигляді таблиці
     function renderContracts(contracts) {
@@ -1384,7 +1426,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        
+
 
         // ДОДАЄМО СЛОВНИК
         const stageTranslations = {
@@ -1491,7 +1533,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 totals[curr].paid += Number(i.paid_amount || 0);
                 totals[curr].shipped += Number(i.shipped_amount || 0);
             }
-        });        
+        });
 
         // Загальна кількість
         document.getElementById('summary-count').textContent = contracts.length;
@@ -2652,7 +2694,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
     }
     // ---------------------------------------------------------------------------------------------------------
-    
+
     // 6.25 Універсальний захист числових полів специфікацій та живий перерахунок
     document.addEventListener('input', (e) => {
         if (e.target.matches('input[name="product-qty"], input[name="product-price"], #spec-currency-rate, #spec-total-amount-in-uah')) {
@@ -2858,7 +2900,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // --------------------------------------------------------------------------------------------------------------
 
-    
+
     // ===========================================================================================
     // 8. ЛОГІКА РОБОТИ З ДОКУМЕНТАМИ ДОГОВОРУ
     // ===========================================================================================
@@ -3067,10 +3109,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------------
 
-// ===========================================================================================
+    // ===========================================================================================
     // 10. Завантаження та рендеринг дедлайнів
     // ===========================================================================================
-    
+
     // 10.1. Функція завантаження та рендерингу дедлайнів на головній сторінці
     // Глобальний кеш для дедлайнів на головній сторінці
     let deadlinesCacheList = [];
@@ -3088,6 +3130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 deadlinesCacheList = data; // Зберігаємо у кеш для фільтрації
+                populateDeadlineUserOptions(deadlinesCacheList);
                 renderDashboardDeadlines(deadlinesCacheList); // Рендеримо таблицю та статистику
             })
             .catch(err => {
@@ -3097,6 +3140,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -----------------------------------------------------------------------------------------------------------
 
+    // Функція заповнення випадаючого списку користувачів для дедлайнів
+    function populateDeadlineUserOptions(items) {
+        const userSelect = document.getElementById('filter-deadline-user');
+        if (!userSelect) return;
+
+        const currentValue = userSelect.value;
+        const uniqueUsers = [...new Set(items.map(i => i.user).filter(Boolean))];
+        uniqueUsers.sort();
+
+        let optionsHtml = '<option value="">Усі користувачі</option>';
+        uniqueUsers.forEach(userName => {
+            optionsHtml += `<option value="${userName}">${userName}</option>`;
+        });
+
+        userSelect.innerHTML = optionsHtml;
+
+        if (uniqueUsers.includes(currentValue)) {
+            userSelect.value = currentValue;
+        }
+    }
+
     // 10.2. Функція рендерингу списку дедлайнів із урахуванням обраного фільтра
     function renderDashboardDeadlines(items) {
         const container = document.getElementById('dashboard-deadlines-container');
@@ -3104,10 +3168,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Отримуємо значення обраного фільтра
         const selectedCategory = document.getElementById('filter-deadline-category')?.value || '';
+        const selectedUser = document.getElementById('filter-deadline-user')?.value || '';
         let filteredItems = items;
 
         if (selectedCategory) {
             filteredItems = items.filter(i => i.category_label === selectedCategory);
+        }
+
+        if (selectedUser) {
+            filteredItems = filteredItems.filter(i => i.user === selectedUser);
         }
 
         if (filteredItems.length === 0) {
@@ -3133,7 +3202,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <th style="width: 15%;">Категорія</th>
                     <th style="width: 15%;">Об'єкт / Договір</th>
                     <th style="width: 25%;">Контрагент</th>
-                    <th style="width: 25%;">Деталі</th>
+                    <th style="width: 25%;">Товар</th>
                     <th style="width: 12%;">Дата</th>
                     <th style="width: 8%;">Статус</th>
                 </tr>
@@ -3195,10 +3264,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 10.3. Слухач події зміни фільтра категорій дедлайнів
     document.addEventListener('change', (e) => {
-        if (e.target && e.target.id === 'filter-deadline-category') {
+        if (e.target && (e.target.id === 'filter-deadline-category' || e.target.id === 'filter-deadline-user')) {
             renderDashboardDeadlines(deadlinesCacheList);
         }
-    });// ----------------------------------------------------------------------------------------------------------
+    });
+    // ----------------------------------------------------------------------------------------------------------
 
     // 10.4. Слухач кліків по номерах договорів у таблиці дедлайнів
     document.addEventListener('click', (e) => {
@@ -3224,7 +3294,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     // -------------------------------------------------------------------------------------------------------
-    
+
     // 11.2. Допоміжна функція перетворення дати з "РРРР-ММ-ДД" у "ДД.ММ.РРРР"
     function formatDateUA(dateString) {
         if (!dateString) return '';
@@ -3236,7 +3306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return dateString; // Повертаємо як є, якщо формат інший
     }
     // -----------------------------------------------------------------------------------------------------
-    
+
     // 11.3. Функція красивого спливаючого сповіщення (замість стандартного alert)
     function showToast(message = "Дані збережено!") {
         // Перевіряємо, чи такий елемент уже є на сторінці, якщо ні — створюємо його програмно
@@ -3268,7 +3338,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------
 
-     // 11.4. Очищення форматування при кліку/фокусі на поле, щоб зручно редагувати число
+    // 11.4. Очищення форматування при кліку/фокусі на поле, щоб зручно редагувати число
     document.addEventListener('focus', (e) => {
         if (e.target.matches('input[name="product-price"], #spec-total-amount-in-uah')) {
             let val = e.target.value;
@@ -3283,7 +3353,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===========================================================================================
     // 12. Пересування модальних вікон (Drag & Drop за .modal-header)
     // ===========================================================================================
-    
+
     // 12.1 Пересування модальних вікон (Drag & Drop за .modal-header)
     const dialogs = document.querySelectorAll("dialog");
 
@@ -3354,7 +3424,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     // --------------------------------------------------------------------------------------------------------
 
-  
+
 
 
 });

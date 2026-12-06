@@ -30,6 +30,9 @@ def get_dashboard_deadlines():
                         d_obj = datetime.strptime(date_str, '%Y-%m-%d').date()
                     
                     reg_num = contract.reg_number_contract_db or f"БР-{contract.id}/26"
+                    cp1 = contract.counterparty_1_db or ""
+                    cp2 = contract.counterparty_2_db or ""
+                    counterparty_str = f"{cp1} / {cp2}" if cp1 and cp2 else (cp1 or cp2 or 'Не вказано')
                     
                     # Формуємо деталі: Угода + Договір
                     agreement_part = f"Угода: {contract.agreement_number_db}" if contract.agreement_number_db else ""
@@ -44,8 +47,8 @@ def get_dashboard_deadlines():
                         'date_obj': d_obj.isoformat(),
                         'contract_id': contract.id,
                         'reg_number': reg_num,
-                        'counterparty': contract.counterparty_1_db or contract.counterparty_2_db or 'Не вказано',
-                        'details': details_str,
+                        'counterparty': counterparty_str,
+                        'details': '',
                         'user': contract.user_db or ''  # <--- Додано для договорів
                     })
                 except Exception as ex:
@@ -62,7 +65,10 @@ def get_dashboard_deadlines():
                 continue
 
             reg_num = contract.reg_number_contract_db or f"БР-{contract.id}/26"
-            counterparty = contract.counterparty_1_db or contract.counterparty_2_db or 'Не вказано'
+                    
+            cp1 = contract.counterparty_1_db or ""
+            cp2 = contract.counterparty_2_db or ""
+            counterparty_str = f"{cp1} / {cp2}" if cp1 and cp2 else (cp1 or cp2 or 'Не вказано')
 
             # Базові номери для специфікації
             agreement_part = f"Угода: {contract.agreement_number_db}" if contract.agreement_number_db else ""
@@ -93,8 +99,8 @@ def get_dashboard_deadlines():
                                 'date_obj': d_obj.isoformat(),
                                 'contract_id': contract.id,
                                 'reg_number': reg_num,
-                                'counterparty': counterparty,
-                                'details': item_details,
+                                'counterparty': counterparty_str,
+                                'details': item.product_name_db or '',
                                 'user': contract.user_db or ''  # <--- Додано для оплат
                             })
                         except Exception as ex:
@@ -118,8 +124,8 @@ def get_dashboard_deadlines():
                                 'date_obj': d_obj.isoformat(),
                                 'contract_id': contract.id,
                                 'reg_number': reg_num,
-                                'counterparty': counterparty,
-                                'details': item_details,
+                                'counterparty': counterparty_str,
+                                'details': item.product_name_db or '',
                                 'user': contract.user_db or ''  # <--- Додано для поставок
                             })
                         except Exception as ex:
