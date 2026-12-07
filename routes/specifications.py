@@ -36,30 +36,29 @@ def create_specification(contract_id):
     db.session.flush()  # Отримуємо ID новоствореної специфікації до коміту
 
     # Зберігаємо товари (рядки) специфікації
+    # Додаємо нові товари та їх оплати/відвантаження
     items_data = data.get('items', [])
     for item in items_data:
         new_item = SpecificationItem(
-            specification_id=new_spec.id,
+            specification_id=spec.id,            
             product_name_db=item.get('productName'),
-            product_qty_db=item.get('productQty') or 0,
-            product_price_db=item.get('productPrice') or 0,
+            product_qty_db=float(item.get('productQty') or 0),
+            product_price_db=float(item.get('productPrice') or 0),
             product_vat_db=item.get('productVat'),
             pay_deadline_db=item.get('payDeadline'),
             ship_deadline_db=item.get('shipDeadline')
         )
         db.session.add(new_item)
-        db.session.flush()  # Отримуємо ID рядка товару
+        db.session.flush()
 
-        # Зберігаємо оплати та відвантаження для цього рядка товару
         records_data = item.get('payShipRecords', [])
         for rec in records_data:
             new_record = PaymentShippingRecord(
                 item_id=new_item.id,
                 pay_date_db=rec.get('payDate'),
-                pay_sum_db=rec.get('paySum') or 0,
+                pay_sum_db=float(rec.get('paySum') or 0),
                 ship_date_db=rec.get('shipDate'),
-                ship_sum_db=rec.get('shipSum') or 0
-
+                ship_sum_db=float(rec.get('shipSum') or 0)
             )
             db.session.add(new_record)
 
@@ -200,8 +199,8 @@ def update_specification(spec_id):
         new_item = SpecificationItem(
             specification_id=spec.id,            
             product_name_db=item.get('productName'),
-            product_qty_db=item.get('productQty') or 0,
-            product_price_db=item.get('productPrice') or 0,
+            product_qty_db=float(item.get('productQty') or 0),
+            product_price_db=float(item.get('productPrice') or 0),
             product_vat_db=item.get('productVat'),
             pay_deadline_db=item.get('payDeadline'),
             ship_deadline_db=item.get('shipDeadline')
@@ -214,9 +213,9 @@ def update_specification(spec_id):
             new_record = PaymentShippingRecord(
                 item_id=new_item.id,
                 pay_date_db=rec.get('payDate'),
-                pay_sum_db=rec.get('paySum') or 0,
+                pay_sum_db=float(rec.get('paySum') or 0),
                 ship_date_db=rec.get('shipDate'),
-                ship_sum_db=rec.get('shipSum') or 0,                
+                ship_sum_db=float(rec.get('shipSum') or 0),                
             )
             db.session.add(new_record)
 

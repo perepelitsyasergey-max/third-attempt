@@ -650,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------------------------
 
-    
+
     // 4.11. Функція відображення списку контрагентів у вигляді таблиці
     function renderCounterparties(counterparties) {
         const container = document.getElementById('counterparties-list-container');
@@ -949,6 +949,49 @@ document.addEventListener('DOMContentLoaded', () => {
         btnSaveContract.addEventListener('click', async () => {
             const contractData = getContractFormData();
 
+            // === ДОДАНИЙ ЗАПОБІЖНИК ДЛЯ ЗАВЕРШЕНИХ / АРХІВНИХ ДОГОВОРІВ ===
+            const contractStage = document.getElementById('contract-stage')?.value;
+            const isArchived = document.getElementById('archival-contracts')?.checked;
+
+            // Перевіряємо, чи користувач намагається зберегти договір як завершений або архівний
+            if (contractStage === 'completed' || isArchived) {
+                // Витягуємо суми із полів форми або розраховуємо з кешу/специфікацій,
+                // але найпростіше і надійніше порівняти загальну суму та факти (оплачено/відвантажено)
+                // Оскільки суми в формі договору розраховуються динамічно, візьмемо їх з DOM-елементів форми:
+                const parseMoneyText = (elementId) => {
+                    const text = document.getElementById(elementId)?.textContent || '0';
+                    return parseFloat(text.replace(/\s/g, '').replace(',', '.')) || 0;
+                };
+
+                // Зчитуємо загальну суму, оплачено та відвантажено (наприклад, по UAH або загальні)
+                // У нас є блоки по валютах (UAH, USD, EUR). Візьмемо UAH як базову або перевіримо загалом:
+                const totalUah = parseMoneyText('sum-uah');
+                const paidUah = parseMoneyText('paid-uah');
+                const shippedUah = parseMoneyText('shipped-uah');
+
+                const totalUsd = parseMoneyText('sum-usd');
+                const paidUsd = parseMoneyText('paid-usd');
+                const shippedUsd = parseMoneyText('shipped-usd');
+
+                const totalEur = parseMoneyText('sum-eur');
+                const paidEur = parseMoneyText('paid-eur');
+                const shippedEur = parseMoneyText('shipped-eur');
+
+                // Перевіряємо, чи є десь незакриті повні розрахунки (якщо загальна сума більша за оплачене або відвантажене)
+                const hasUnfinishedBusiness =
+                    (totalUah > 0 && (paidUah < totalUah || shippedUah < totalUah)) ||
+                    (totalUsd > 0 && (paidUsd < totalUsd || shippedUsd < totalUsd)) ||
+                    (totalEur > 0 && (paidEur < totalEur || shippedEur < totalEur));
+
+                if (hasUnfinishedBusiness) {
+                    const confirmMessage = "Ви зберігаєте договір як архівний або як завершений, однак оплати або відвантаження не здійснені повністю.\n\nБажаєте продовжити збереження?";
+                    if (!confirm(confirmMessage)) {
+                        return; // Зупиняємо збереження, повертаємо користувача до редагування
+                    }
+                }
+            }
+            // ===============================================================
+
             // Примусово додаємо реєстраційний номер з інпуту (навіть якщо він заблокований / disabled)
             const regNumberInput = document.getElementById('reg-number-contract');
             if (regNumberInput) {
@@ -1189,6 +1232,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         currentFilteredContracts = displayList; // Зберігаємо для експорту в Excel
         renderContracts(displayList); // Рендеримо фінальний список у таблицю
+
+        // ПЕРЕРАХОВУЄМО КАРТКИ І ЛІЧИЛЬНИК ЛИШЕ ДЛЯ ТОГО, ЩО РЕАЛЬНО ВИВЕДЕНО НА ЕКРАН:
+        calculateTableTotals(displayList);
     }
     // -----------------------------------------------------------------------------------------------
 
@@ -1232,7 +1278,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        
+
 
         // ДОДАЄМО СЛОВНИК
         const stageTranslations = {
@@ -1339,7 +1385,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 totals[curr].paid += Number(i.paid_amount || 0);
                 totals[curr].shipped += Number(i.shipped_amount || 0);
             }
-        });        
+        });
 
         // Загальна кількість
         document.getElementById('summary-count').textContent = contracts.length;
@@ -1535,12 +1581,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     // ------------------------------------------------------------------------------------------------------
-    
+
     // 5.23. Слухач сортування за ДАТОЮ ДОГОВОРУ
-    
+
     // Селекти сортування
     const sortContractsDateSelect = document.getElementById('sort-contracts-date');
-    
+
     if (sortContractsDateSelect) {
         sortContractsDateSelect.addEventListener('change', () => {
             // Якщо вибрали сортування тут — скидаємо селект дати завершення в дефолт
@@ -1654,7 +1700,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------
 
-        
+
     // ===========================================================================================
     // 6. ЛОГІКА РОБОТИ ЗІ СПЕЦИФІКАЦІЯМИ
     // ===========================================================================================
@@ -2579,7 +2625,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ----------------------------------------------------------------------------------------------------------
 
-    
+
     // 6.23. Функція видалення специфікації на сервері (DELETE)
     async function deleteSpecificationOnServer(specId, contractId) {
         try {
@@ -2643,7 +2689,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
     }
     // ---------------------------------------------------------------------------------------------------------
-    
+
     // 6.25 Універсальний захист числових полів специфікацій та живий перерахунок
     document.addEventListener('input', (e) => {
         if (e.target.matches('input[name="product-qty"], input[name="product-price"], #spec-currency-rate, #spec-total-amount-in-uah')) {
@@ -2849,7 +2895,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // --------------------------------------------------------------------------------------------------------------
 
-    
+
     // ===========================================================================================
     // 8. ЛОГІКА РОБОТИ З ДОКУМЕНТАМИ ДОГОВОРУ
     // ===========================================================================================
@@ -3058,13 +3104,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ------------------------------------------------------------------------------------------------------------
 
-// ===========================================================================================
+    // ===========================================================================================
     // 10. Завантаження та рендеринг дедлайнів
     // ===========================================================================================
-    
+
     // 10.1. Функція завантаження та рендерингу дедлайнів на головній сторінці
     // Глобальний кеш для дедлайнів на головній сторінці
-    
+
 
     function loadDashboardDeadlines() {
         const container = document.getElementById('dashboard-deadlines-container');
@@ -3215,7 +3261,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     // -------------------------------------------------------------------------------------------------------
-    
+
     // 11.2. Допоміжна функція перетворення дати з "РРРР-ММ-ДД" у "ДД.ММ.РРРР"
     function formatDateUA(dateString) {
         if (!dateString) return '';
@@ -3227,7 +3273,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return dateString; // Повертаємо як є, якщо формат інший
     }
     // -----------------------------------------------------------------------------------------------------
-    
+
     // 11.3. Функція красивого спливаючого сповіщення (замість стандартного alert)
     function showToast(message = "Дані збережено!") {
         // Перевіряємо, чи такий елемент уже є на сторінці, якщо ні — створюємо його програмно
@@ -3259,7 +3305,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ---------------------------------------------------------------------------------
 
-     // 11.4. Очищення форматування при кліку/фокусі на поле, щоб зручно редагувати число
+    // 11.4. Очищення форматування при кліку/фокусі на поле, щоб зручно редагувати число
     document.addEventListener('focus', (e) => {
         if (e.target.matches('input[name="product-price"], #spec-total-amount-in-uah')) {
             let val = e.target.value;
@@ -3291,7 +3337,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===========================================================================================
     // 12. Пересування модальних вікон (Drag & Drop за .modal-header)
     // ===========================================================================================
-    
+
     // 12.1 Пересування модальних вікон (Drag & Drop за .modal-header)
     const dialogs = document.querySelectorAll("dialog");
 
@@ -3362,7 +3408,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     // --------------------------------------------------------------------------------------------------------
 
-  
+
 
 
 });
