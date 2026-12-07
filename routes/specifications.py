@@ -40,7 +40,7 @@ def create_specification(contract_id):
     items_data = data.get('items', [])
     for item in items_data:
         new_item = SpecificationItem(
-            specification_id=spec.id,            
+            specification_id=new_spec.id,            
             product_name_db=item.get('productName'),
             product_qty_db=float(item.get('productQty') or 0),
             product_price_db=float(item.get('productPrice') or 0),

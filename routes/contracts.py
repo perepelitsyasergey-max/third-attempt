@@ -1,6 +1,8 @@
 from flask import Blueprint, request, jsonify, session
 from extensions import db
 from models import Contract, Specification, SpecificationItem, PaymentShippingRecord, ContractDocument
+import os
+import shutil
 
 contracts_bp = Blueprint('contracts', __name__)
 
@@ -176,21 +178,16 @@ def delete_contract(contract_id):
         return jsonify({'error': 'Договір не знайдено'}), 404
 
     try:
-        # Видаляємо всі прикріплені документи договору з бази (та за бажанням файли з диску)
-        documents = ContractDocument.query.filter_by(contract_id=contract.id).all()
-        for doc in documents:
-            # Якщо потрібно також видаляти самі файли з папки на диску, можна розкоментувати:
-            # if doc.file_path and os.path.exists(doc.file_path):
-            #     os.remove(doc.file_path)
-            db.session.delete(doc)
+        # 1. Видаляємо записи документів із бази даних
+        ContractDocument.query.filter_by(contract_id=contract.id).delete()
 
-        # Знаходимо всі специфікації цього договору
+        # 2. Знаходимо всі специфікації цього договору
         specs = Specification.query.filter_by(contract_id=contract.id).all()
         for spec in specs:
-            # 3. Знаходимо всі товари (items) цієї специфікації
+            # Знаходимо всі товари (items) цієї специфікації
             items = SpecificationItem.query.filter_by(specification_id=spec.id).all()
             for item in items:
-                # 4. Видаляємо записи оплат та відвантажень для кожного товару
+                # Видаляємо записи оплат та відвантажень для кожного товару
                 PaymentShippingRecord.query.filter_by(item_id=item.id).delete()
             
             # Видаляємо товари специфікації
@@ -199,7 +196,24 @@ def delete_contract(contract_id):
         # Видаляємо самі специфікації договору
         Specification.query.filter_by(contract_id=contract.id).delete()
 
-        # Тепер, коли всі дочірні записи (документи, специфікації тощо) видалено, безпечно видаляємо сам договір
+        # 3. Фізично видаляємо всю паку договору на диску разом з усіма файлами та підпапками специфікацій
+        reg_number = contract.reg_number_contract_db or f"БР-{contract.id}/26"
+        safe_folder_name = reg_number.replace('/', '_').replace('\\', '_')
+        
+        # Перевіряємо варіанти назви (якщо кирилиця або латиниця у префіксі)
+        folder_paths = [
+            os.path.join(os.getcwd(), 'contracts_docs', safe_folder_name),
+            os.path.join(os.getcwd(), 'contracts_docs', safe_folder_name.replace('БР', 'BR'))
+        ]
+
+        for folder_path in folder_paths:
+            if os.path.exists(folder_path) and os.path.isdir(folder_path):
+                try:
+                    shutil.rmtree(folder_path)
+                except Exception as e:
+                    print(f"Помилка видалення папки з диска: {e}")
+
+        # 4. Видаляємо сам договір із бази даних
         db.session.delete(contract)
         db.session.commit()
 
