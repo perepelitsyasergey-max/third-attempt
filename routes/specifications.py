@@ -1,11 +1,13 @@
 from flask import Blueprint, request, jsonify
 from extensions import db
 from models import Contract, Specification, SpecificationItem, PaymentShippingRecord, ContractDocument
+from permissions import roles_required
 
 specifications_bp = Blueprint('specifications', __name__)
 
 # 7.1. Створення специфікації для конкретного договору (API)
 @specifications_bp.route('/api/contracts/<int:contract_id>/specifications', methods=['POST'])
+@roles_required('admin', 'user')
 def create_specification(contract_id):
     data = request.get_json()
 
@@ -69,6 +71,7 @@ def create_specification(contract_id):
 
 # 7.2. Отримання списку всіх специфікацій для конкретного договору (API)
 @specifications_bp.route('/api/contracts/<int:contract_id>/specifications', methods=['GET'])
+@roles_required('admin', 'user', 'accountant', 'guest')
 def get_contract_specifications(contract_id):
     specs = Specification.query.filter_by(contract_id=contract_id).order_by(Specification.spec_number_db).all()
     specs_list = []
@@ -123,16 +126,21 @@ def get_contract_specifications(contract_id):
 
 # 7.3. Отримання даних однієї специфікації для редагування (API)
 @specifications_bp.route('/api/specifications/<int:spec_id>', methods=['GET'])
+@roles_required('admin', 'user', 'accountant', 'guest')
 def get_specification(spec_id):
     spec = Specification.query.get_or_404(spec_id)
-    items = SpecificationItem.query.filter_by(specification_id=spec.id).all()
+    # Змінений код
+    items = SpecificationItem.query.filter_by(specification_id=spec.id).order_by(SpecificationItem.id).all()
     
     items_data = []
     for item in items:
-        records = PaymentShippingRecord.query.filter_by(item_id=item.id).all()
+        # Змінений код
+        records = PaymentShippingRecord.query.filter_by(item_id=item.id).order_by(PaymentShippingRecord.id).all()
         records_data = []
         for r in records:
             records_data.append({
+                # Доданий код
+                'id': r.id,
                 'payDate': r.pay_date_db,
                 'paySum': float(r.pay_sum_db or 0),
                 'shipDate': r.ship_date_db,
@@ -140,13 +148,15 @@ def get_specification(spec_id):
             })
             
         items_data.append({
+            # Доданий код
+            'id': item.id,
             'specNumber': spec.spec_number_db or '',
             'productName': item.product_name_db,
             'productQty': float(item.product_qty_db or 0),
             'productPrice': float(item.product_price_db or 0),
             'productVat': item.product_vat_db,
-            'payDeadline': item.pay_deadline_db or '',   # <--- Відправляємо на фронтенд
-            'shipDeadline': item.ship_deadline_db or '', # <--- Відправляємо на фронтенд
+            'payDeadline': item.pay_deadline_db or '',
+            'shipDeadline': item.ship_deadline_db or '',
             'payShipRecords': records_data
         })
 
@@ -162,6 +172,7 @@ def get_specification(spec_id):
 
 # 7.4. Оновлення існуючої специфікації (API PUT)
 @specifications_bp.route('/api/specifications/<int:spec_id>', methods=['PUT'])
+@roles_required('admin', 'user')
 def update_specification(spec_id):
     spec = Specification.query.get_or_404(spec_id)
     data = request.get_json()
@@ -187,44 +198,42 @@ def update_specification(spec_id):
     spec.spec_currency_rate_db = data.get('spec-currency-rate') or 1.0000
     spec.spec_total_amount_db = data.get('spec-total-amount-in-uah') or 0.00
 
-    # Видаляємо старі пов'язані записи оплат та товари, щоб перезаписати їх новими з форми
-    old_items = SpecificationItem.query.filter_by(specification_id=spec.id).all()
-    for item in old_items:
-        PaymentShippingRecord.query.filter_by(item_id=item.id).delete()
-    SpecificationItem.query.filter_by(specification_id=spec.id).delete()
 
-    # Додаємо нові товари та їх оплати/відвантаження
+    existing_items = SpecificationItem.query.filter_by(specification_id=spec.id).order_by(SpecificationItem.id).all()
     items_data = data.get('items', [])
-    for item in items_data:
-        new_item = SpecificationItem(
-            specification_id=spec.id,            
-            product_name_db=item.get('productName'),
-            product_qty_db=float(item.get('productQty') or 0),
-            product_price_db=float(item.get('productPrice') or 0),
-            product_vat_db=item.get('productVat'),
-            pay_deadline_db=item.get('payDeadline'),
-            ship_deadline_db=item.get('shipDeadline')
-        )
-        db.session.add(new_item)
-        db.session.flush()
 
-        records_data = item.get('payShipRecords', [])
-        for rec in records_data:
-            new_record = PaymentShippingRecord(
-                item_id=new_item.id,
-                pay_date_db=rec.get('payDate'),
-                pay_sum_db=float(rec.get('paySum') or 0),
-                ship_date_db=rec.get('shipDate'),
-                ship_sum_db=float(rec.get('shipSum') or 0),                
+    for idx, item in enumerate(items_data):
+        if idx < len(existing_items):
+            target_item = existing_items[idx]
+            target_item.product_name_db = item.get('productName')
+            target_item.product_qty_db = float(item.get('productQty') or 0)
+            target_item.product_price_db = float(item.get('productPrice') or 0)
+            target_item.product_vat_db = item.get('productVat')
+            target_item.pay_deadline_db = item.get('payDeadline')
+            target_item.ship_deadline_db = item.get('shipDeadline')
+        else:
+            new_item = SpecificationItem(
+                specification_id=spec.id,
+                product_name_db=item.get('productName'),
+                product_qty_db=float(item.get('productQty') or 0),
+                product_price_db=float(item.get('productPrice') or 0),
+                product_vat_db=item.get('productVat'),
+                pay_deadline_db=item.get('payDeadline'),
+                ship_deadline_db=item.get('shipDeadline')
             )
-            db.session.add(new_record)
+            db.session.add(new_item)
 
+    for extra_item in existing_items[len(items_data):]:
+        has_records = PaymentShippingRecord.query.filter_by(item_id=extra_item.id).first() is not None
+        if not has_records:
+            db.session.delete(extra_item)
     db.session.commit()
     return jsonify({'message': 'Специфікацію успішно оновлено!'}), 200
 # ----------------------------------------------------------------------------------------------
 
 # 7.5. Видалення специфікації за ID (API)
 @specifications_bp.route('/api/specifications/<int:spec_id>', methods=['DELETE'])
+@roles_required('admin', 'user')
 def delete_specification(spec_id):
     spec = Specification.query.get(spec_id)
     if not spec:
@@ -241,3 +250,39 @@ def delete_specification(spec_id):
     
     return jsonify({'message': 'Специфікацію успішно видалено'}), 200
 # -----------------------------------------------------------------------------------------------------------
+
+# 7.6. Маршрут додавання оплат/відвантажень
+@specifications_bp.route('/api/specification-items/<int:item_id>/payment-shipping', methods=['POST'])
+@roles_required('admin', 'user', 'accountant')
+def add_payment_shipping(item_id):
+    item = SpecificationItem.query.get_or_404(item_id)
+    data = request.get_json()
+
+    if not data:
+        return jsonify({'error': "Дані відсутні"}), 400
+
+    new_record = PaymentShippingRecord(
+        item_id=item.id,
+        pay_date_db=data.get('payDate'),
+        pay_sum_db=float(data.get('paySum') or 0),
+        ship_date_db=data.get('shipDate'),
+        ship_sum_db=float(data.get('shipSum') or 0)
+    )
+    db.session.add(new_record)
+    db.session.commit()
+
+    return jsonify({'message': 'Запис оплати/відвантаження додано!', 'id': new_record.id}), 201
+# -------------------------------------------------------------------------------------------------------
+
+# 7.7. Маршрут видалення оплат/відвантажень
+@specifications_bp.route('/api/payment-shipping/<int:record_id>', methods=['DELETE'])
+@roles_required('admin', 'user', 'accountant')
+def delete_payment_shipping(record_id):
+    record = PaymentShippingRecord.query.get(record_id)
+    if not record:
+        return jsonify({'error': 'Запис не знайдено'}), 404
+
+    db.session.delete(record)
+    db.session.commit()
+
+    return jsonify({'message': 'Запис оплати/відвантаження видалено'}), 200

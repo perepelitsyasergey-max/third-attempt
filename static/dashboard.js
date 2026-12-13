@@ -930,7 +930,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify(contractData)
             });
             if (!response.ok) {
-                throw new Error(`Помилка сервера: ${response.status}`);
+                // Доданий код
+                if (response.status === 403) {
+                    throw new Error('Недостатньо прав доступу для створення або редагування договору');
+                }
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `Помилка сервера: ${response.status}`);
             }
 
             const result = await response.json();
@@ -938,7 +943,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         catch (error) {
             console.error('Помилка при збережені договору:', error);
-            alert('Не вдалося зберегти договір')
+            alert(`Не вдалося зберегти договір: ${error.message}`);
             return null;
         }
     }
@@ -1779,6 +1784,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (rows[idx]) {
                             const row = rows[idx];
 
+                            if (item.id) {
+                                row.setAttribute('data-item-id', item.id);
+                                row._itemId = item.id;
+                            }
+
                             // Заповнюємо основні поля товару з безпечним пошуком селекторів
                             const nameInput = row.querySelector('input[name="product-name"]');
                             const qtyInput = row.querySelector('input[name="product-qty"]');
@@ -2297,6 +2307,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
+                if (response.status === 403) {
+                    throw new Error('Недостатньо прав доступу для створення або редагування специфікації');
+                }
                 const errorData = await response.json();
                 throw new Error(errorData.error || 'Помилка при збереженні специфікації');
             }
@@ -2831,10 +2844,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 7.6. Збереження даних з міні-вікна у рядок товару та перерахунок підсумків
     if (btnSavePayShip) {
-        btnSavePayShip.addEventListener('click', () => {
+        btnSavePayShip.addEventListener('click', async () => {
             if (!activeProductRow) return;
-
-            // 1. Рахуємо загальну вартість поточного рядка товару (Кількість × Ціна)
 
             const qtyInput = activeProductRow.querySelector('input[name="product-qty"]');
             const priceInput = activeProductRow.querySelector('input[name="product-price"]');
@@ -2842,7 +2853,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const rowPrice = parseFloat(priceInput?.value.replace(',', '.')) || 0;
             const rowCost = rowQty * rowPrice;
 
-            // Знаходимо всі рядки таблиці міні-вікна
             const rows = payShipTableBody.querySelectorAll('tr');
 
             let records = [];
@@ -2855,41 +2865,85 @@ document.addEventListener('DOMContentLoaded', () => {
                 const shipDate = tr.querySelector('input[name="ship-date"]').value;
                 const shipSum = parseFloat(tr.querySelector('input[name="ship-sum"]').value) || 0;
 
+                if (payDate || paySum || shipDate || shipSum) {
+                    records.push({ payDate, paySum, shipDate, shipSum });
+                }
 
-                // Додаємо об'єкт із даними поточного рядка (дати та суми оплат і відвантажень) до масиву records
-                records.push({ payDate, paySum, shipDate, shipSum });
-
-                // Додаємо суму оплати поточного рядка до загальної суми оплат (totalPay),
-                // а суму відвантаження — до загальної суми відвантажень (totalShip).
                 totalPay += paySum;
                 totalShip += shipSum;
             });
 
-
-            // ЗАПОБІЖНИК: Перевіряємо, чи оплати або відвантаження більші за вартість товару
             if (totalPay > rowCost || totalShip > rowCost) {
                 const message = `Увага!\nЗагальна вартість товару: ${rowCost.toFixed(2)}\nВведено оплат: ${totalPay.toFixed(2)}\nВведено відвантажень: ${totalShip.toFixed(2)}\n\nОдна або обидві суми перевищують вартість товару. Бажаєте все одно зберегти?`;
 
                 if (!confirm(message)) {
-                    return; // Зупиняємо збереження, якщо користувач натиснув "Скасувати"
+                    return;
                 }
             }
 
-            // Зберігаємо масив записів напряму у властивість рядка товару
+            const itemId = activeProductRow.getAttribute('data-item-id') || activeProductRow._itemId;
+            const prevRecords = Array.isArray(activeProductRow._payShipRecords) ? activeProductRow._payShipRecords : [];
+
+            if (itemId) {
+                try {
+                    for (const prev of prevRecords) {
+                        if (prev.id) {
+                            const delRes = await fetch(`/api/payment-shipping/${prev.id}`, {
+                                method: 'DELETE'
+                            });
+                            if (!delRes.ok) {
+                                if (delRes.status === 403) {
+                                    throw new Error('Недостатньо прав доступу для зміни оплат та відвантажень');
+                                }
+                                throw new Error('Не вдалося видалити старий запис оплати/відвантаження');
+                            }
+                        }
+                    }
+
+                    const savedRecords = [];
+                    for (const rec of records) {
+                        const res = await fetch(`/api/specification-items/${itemId}/payment-shipping`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(rec)
+                        });
+                        if (!res.ok) {
+                            // Доданий код
+                            if (res.status === 403) {
+                                throw new Error('Недостатньо прав доступу для зміни оплат та відвантажень');
+                            }
+                            const errData = await res.json().catch(() => ({}));
+                            throw new Error(errData.error || 'Помилка збереження оплати/відвантаження');
+                        }
+                        const resData = await res.json();
+                        savedRecords.push({ ...rec, id: resData.id });
+                    }
+                    records = savedRecords;
+                } catch (error) {
+                    console.error(error);
+                    alert(`Не вдалося зберегти оплати та відвантаження: ${error.message}`);
+                    return;
+                }
+            }
+
             activeProductRow._payShipRecords = records;
 
-            // Оновлюємо відображення у головній таблиці специфікації
             const infoSpan = activeProductRow.querySelector('.payment-shipping-info');
             if (infoSpan) {
                 infoSpan.textContent = `💳 ${totalPay.toFixed(2)} | 📦 ${totalShip.toFixed(2)}`;
             }
 
-            // Додаємо виклик загального перерахунку нижньої панелі
             updateSpecificationTotals();
+            const contractId = document.getElementById('contract-id')?.value;
+            if (contractId) {
+                await loadContractSpecifications(contractId);
+                await loadContracts();
+            }
 
             modalPayShip.close();
 
-            // Виводимо спливаюче сповіщення поверх модального вікна специфікації
             showToast('Оплати та відвантаження збережено!');
         });
     }

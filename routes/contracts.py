@@ -3,11 +3,13 @@ from extensions import db
 from models import Contract, Specification, SpecificationItem, PaymentShippingRecord, ContractDocument
 import os
 import shutil
+from permissions import roles_required
 
 contracts_bp = Blueprint('contracts', __name__)
 
 # 6.1. Створення нового Договору (API)
 @contracts_bp.route('/api/contracts', methods = ['POST'])
+@roles_required('admin', 'user')
 def create_contract():
     data = request.get_json()
 
@@ -43,6 +45,7 @@ def create_contract():
 
 # 6.2. Отримання списку всіх договорів (API)
 @contracts_bp.route('/api/contracts', methods=['GET'])
+@roles_required('admin', 'user', 'accountant', 'guest')
 def get_contracts():
     try:
         contracts = Contract.query.all()
@@ -114,6 +117,7 @@ def get_contracts():
 
 # 6.3. Отримання даних одного договору за ID (API)
 @contracts_bp.route('/api/contracts/<int:contract_id>', methods=['GET'])
+@roles_required('admin', 'user', 'accountant', 'guest')
 def get_contract(contract_id):
     contract = Contract.query.get_or_404(contract_id)
 
@@ -142,6 +146,7 @@ def get_contract(contract_id):
 
 # 6.4. Оновлення даних існуючого Договору (API)
 @contracts_bp.route('/api/contracts/<int:contract_id>', methods=['PUT'])
+@roles_required('admin', 'user')
 def update_contract(contract_id):
     contract = Contract.query.get_or_404(contract_id)
     data = request.get_json()
@@ -171,6 +176,7 @@ def update_contract(contract_id):
 
 # 6.5. Видалення Договору за ID (API)
 @contracts_bp.route('/api/contracts/<int:contract_id>', methods=['DELETE'])
+@roles_required('admin', 'user')
 def delete_contract(contract_id):
     contract = Contract.query.get(contract_id)
 

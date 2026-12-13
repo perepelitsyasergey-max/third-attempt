@@ -3,8 +3,6 @@ from models import User
 
 auth_bp = Blueprint('auth', __name__)
 
-@auth_bp.route('/')
-
 
 # 3.1. Основна адреса
 @auth_bp.route('/')
@@ -27,6 +25,8 @@ def login_page():
 
         if found_user and found_user.user_password_db == user_password:
             session['user_in_session'] = found_user.user_name_db
+            session['user_id'] = found_user.id
+            session['user_role'] = found_user.role_db
             return jsonify({'success': True, 'message': 'Успішний вхід!'}), 200
         else:
             return jsonify({'success': False, 'message': 'Невірний логін або пароль!'}), 401
