@@ -65,7 +65,7 @@ def init_logging(app):
     log_path = os.path.join(log_dir, 'app.jsonl')
     handler = RotatingFileHandler(
         log_path,
-        maxBytes=4 * 1024 * 1024,  # 4 МБ (в межах 3-5 МБ)
+        maxBytes=45 * 1024 * 1024,  # 4 МБ (в межах 3-5 МБ)
         backupCount=5,
         encoding='utf-8',
     )

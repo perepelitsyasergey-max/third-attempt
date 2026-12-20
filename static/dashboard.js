@@ -154,6 +154,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnAdminTab = document.getElementById('btn-tab-admin');
     const adminTab = document.getElementById('tab-admin');
     const adminContainer = document.getElementById('admin-users-container');
+    const btnAdminSubtabUsers = document.getElementById('btn-admin-subtab-users');
+    const btnAdminSubtabLogs = document.getElementById('btn-admin-subtab-logs');
+    const adminSubtabUsers = document.getElementById('admin-subtab-users');
+    const adminSubtabLogs = document.getElementById('admin-subtab-logs');
 
     // ===========================================================================================
     // 2. ПЕРЕМИКАННЯ ВКЛАДОК
@@ -161,13 +165,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2.1. Функція перемикання активної вкладки
     function switchTab(activePane, activeBtn) {
-        boxTabHome.style.display = "none";
-        boxTabContracts.style.display = "none";
-        boxTabCounterparties.style.display = "none";
-        boxTabProducts.style.display = "none";
+        document.querySelectorAll('.tab-content').forEach((el) => {
+            el.style.display = 'none';
+            el.classList.remove('active');
+        });
 
         if (activePane) {
-            activePane.style.display = "block";
+            activePane.style.display = 'block';
+            activePane.classList.add('active');
         }
 
         // Знімаємо клас 'active' з усіх кнопок вкладок
@@ -330,7 +335,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch('/api/products');
             if (!response.ok) {
-                throw new Error('Помилка завантаження товарів');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження товарів', reqId));
             }
             const products = await response.json();
             renderProducts(products);
@@ -395,7 +402,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`/api/products/${productId}`);
             if (!response.ok) {
-                throw new Error('Помилка завантаження даних товару');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження даних товару', reqId));
             }
             const product = await response.json();
 
@@ -410,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
             modalAddProduct.showModal();
         } catch (error) {
             console.error('Помилка:', error);
-            alert('Не вдалося завантажити дані товару з бази');
+            alert(`Не вдалося завантажити дані товару з бази: ${error.message}`);
         }
     }
     // -----------------------------------------------------------------------------------------------
@@ -646,7 +655,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch('/api/counterparties');
             if (!response.ok) {
-                throw new Error('Помилка завантаження контрагентів');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження контрагентів', reqId));
             }
             const counterparties = await response.json();
 
@@ -656,7 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderCounterparties(counterparties)
         }
         catch (error) {
-            console.error('Помилка', error)
+            console.error('Помилка', error);
         }
     }
     // ---------------------------------------------------------------------------------------------------
@@ -724,7 +735,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`/api/counterparties/${counterpartyId}`);
             if (!response.ok) {
-                throw new Error('Помилка завантаження даних контрагента');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження даних контрагента', reqId));
             }
             const counterparty = await response.json();
 
@@ -743,7 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         catch (error) {
             console.error('Помилка:', error);
-            alert('Не вдалося завантажили дані контрагента з бази');
+            alert(`Не вдалося завантажити дані контрагента з бази: ${error.message}`);
         }
     }
     // ---------------------------------------------------------------------------------------------
@@ -815,9 +828,13 @@ document.addEventListener('DOMContentLoaded', () => {
     async function updateCounterpartiesDatalist() {
         try {
             const response = await fetch('/api/counterparties');
-            if (!response.ok) return;
-            const counterparties = await response.json();
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка оновлення списку контрагентів', reqId));
+            }
 
+            const counterparties = await response.json();
             const counterpartiesList = document.getElementById('counterparties-list');
             if (counterpartiesList) {
                 let optionsHtml = '';
@@ -1060,7 +1077,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch('/api/counterparties');
             if (!response.ok) {
-                throw new Error('Помилка завантаження списку контрагентів');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження списку контрагентів', reqId));
             }
 
             const counterparties = await response.json();
@@ -1092,7 +1111,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch('/api/contracts');
             if (!response.ok) {
-                throw new Error('Помилка завантаження договорів');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження договорів', reqId));
             }
             const contracts = await response.json();
 
@@ -1434,7 +1455,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`/api/contracts/${contractId}`);
             if (!response.ok) {
-                throw new Error('Помилка завантаження даних договору');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження даних договору', reqId));
             }
             const contract = await response.json();
 
@@ -1479,7 +1502,7 @@ document.addEventListener('DOMContentLoaded', () => {
             modalAddcontract.showModal();
         } catch (error) {
             console.error('Помилка:', error);
-            alert('Не вдалося завантажити дані договору');
+            alert(`Не вдалося завантажити дані договору: ${error.message}`);
         }
     }
 
@@ -1767,7 +1790,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Робимо GET-запит на сервер для отримання даних конкретної специфікації
                 const response = await fetch(`/api/specifications/${specId}`);
                 if (!response.ok) {
-                    throw new Error('Помилка завантаження специфікації');
+                    const errorData = await response.json().catch(() => ({}));
+                    const reqId = extractRequestId(response, errorData);
+                    throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження специфікації', reqId));
                 }
                 const specData = await response.json();
 
@@ -1946,7 +1971,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch('/api/products');
             if (!response.ok) {
-                throw new Error('Помилка завантаження списку товарів');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження списку товарів', reqId));
             }
 
             // Зберігаємо масив товарів у глобальну змінну для подальшого використання
@@ -2383,7 +2410,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`/api/contracts/${contractId}/specifications`);
             if (!response.ok) {
-                throw new Error('Помилка завантаження специфікацій');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження специфікацій', reqId));
             }
 
             const specs = await response.json();
@@ -2574,7 +2603,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 } catch (e) {
                     console.error(e);
-                    alert('Помилка мережі при завантаженні');
+                    alert(formatErrorWithReq('Помилка мережі при завантаженні', ''));
                 }
             });
         });
@@ -2597,6 +2626,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 } catch (e) {
                     console.error(e);
+                    alert(formatErrorWithReq('Помилка мережі при видаленні документа', ''));
                 }
             });
         });
@@ -2670,6 +2700,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
                 const reqId = extractRequestId(response, errorData);
+                if (response.status === 403) {
+                    throw new Error(formatErrorWithReq(errorData.error || 'Недостатньо прав доступу для видалення специфікації', reqId));
+                }
+                if (response.status >= 500) {
+                    throw new Error(formatErrorWithReq('Внутрішня помилка сервера при видаленні специфікації', reqId));
+                }
                 const baseMsg = errorData.error || 'Помилка при видаленні специфікації';
                 throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
@@ -2990,7 +3026,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(`/api/contracts/${contractId}/documents`);
             if (!response.ok) {
-                throw new Error('Помилка завантаження документів');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка завантаження документів', reqId));
             }
 
             const docs = await response.json();
@@ -3202,19 +3240,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!container) return;
 
         fetch('/api/dashboard/deadlines')
-            .then(response => response.json())
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    const reqId = extractRequestId(response, data);
+                    throw new Error(formatErrorWithReq(data.error || 'Помилка завантаження дедлайнів', reqId));
+                }
+                return data;
+            })
             .then(data => {
                 if (data.error) {
-                    container.innerHTML = `<p style="color: red;">Помилка: ${data.error}</p>`;
+                    container.innerHTML = `<p style="color: red;">Помилка: ${escapeHtml(data.error)}</p>`;
                     return;
                 }
 
-                deadlinesCacheList = data; // Зберігаємо у кеш для фільтрації
-                renderDashboardDeadlines(deadlinesCacheList); // Рендеримо таблицю та статистику
+                deadlinesCacheList = data;
+                renderDashboardDeadlines(deadlinesCacheList);
             })
             .catch(err => {
                 console.error('Помилка завантаження дедлайнів:', err);
-                container.innerHTML = `<p style="color: red;">Не вдалося завантажити дані дедлайнів.</p>`;
+                container.innerHTML = `<p style="color: red;">Не вдалося завантажити дані дедлайнів: ${escapeHtml(err.message)}</p>`;
             });
     }
     // -----------------------------------------------------------------------------------------------------------
@@ -3515,19 +3560,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 13.1. Ініціалізація вкладки "Адмін"
     if (btnAdminTab && adminTab && adminContainer) {
         btnAdminTab.addEventListener('click', () => {
-            document.querySelectorAll('.tab-content').forEach((el) => {
-                el.style.display = 'none';
-                el.classList.remove('active');
-            });
-
-            document.querySelectorAll('#nav-tabs button').forEach((btn) => {
-                btn.classList.remove('active');
-            });
-
-            adminTab.style.display = 'block';
-            adminTab.classList.add('active');
-            btnAdminTab.classList.add('active');
-
+            switchTab(adminTab, btnAdminTab);
             loadAdminUsers();
         });
     }
@@ -3544,14 +3577,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (!res.ok || !data.success) {
-                adminContainer.innerHTML = `<p style="color:#dc2626">${data.message || 'Помилка завантаження'}</p>`;
+                const reqId = extractRequestId(res, data);
+                const msg = formatErrorWithReq(data.message || data.error || 'Помилка завантаження', reqId);
+                adminContainer.innerHTML = `<p style="color:#dc2626">${escapeHtml(msg)}</p>`;
                 return;
             }
 
             renderAdminUsers(data.users || [], data.allowed_roles || ['admin', 'user', 'accountant', 'guest']);
         } catch (err) {
             console.error('Помилка завантаження користувачів:', err);
-            adminContainer.innerHTML = '<p style="color:#dc2626">Помилка мережі</p>';
+            const msg = formatErrorWithReq('Помилка мережі', '');
+            adminContainer.innerHTML = `<p style="color:#dc2626">${escapeHtml(msg)}</p>`;
         }
     }
     // -------------------------------------------------------------------------------------------
@@ -3653,8 +3689,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload),
                     });
-                    const data = await res.json();
-                    notifyAdmin(data.message || (res.ok ? 'Користувача створено' : 'Помилка створення'));
+                    const data = await res.json().catch(() => ({}));
+                    const fallbackMsg = res.ok ? 'Користувача створено' : 'Помилка створення';
+                    const rawMsg = data.message || data.error || fallbackMsg;
+                    const msg = res.ok
+                        ? rawMsg
+                        : formatErrorWithReq(rawMsg, extractRequestId(res, data));
+                    notifyAdmin(msg);
 
                     if (res.ok) {
                         loadAdminUsers();
@@ -3700,8 +3741,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload),
                     });
-                    const data = await res.json();
-                    notifyAdmin(data.message || (res.ok ? 'Дані користувача збережено' : 'Помилка збереження'));
+                    const data = await res.json().catch(() => ({}));
+                    const fallbackMsg = res.ok ? 'Дані користувача збережено' : 'Помилка збереження';
+                    const rawMsg = data.message || data.error || fallbackMsg;
+                    const msg = res.ok
+                        ? rawMsg
+                        : formatErrorWithReq(rawMsg, extractRequestId(res, data));
+                    notifyAdmin(msg);
 
                     if (res.ok) {
                         loadAdminUsers();
@@ -3727,8 +3773,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const res = await fetch(`/api/admin/users/${userId}`, {
                         method: 'DELETE',
                     });
-                    const data = await res.json();
-                    notifyAdmin(data.message || (res.ok ? 'Користувача видалено' : 'Помилка видалення'));
+                    const data = await res.json().catch(() => ({}));
+                    const fallbackMsg = res.ok ? 'Користувача видалено' : 'Помилка видалення';
+                    const rawMsg = data.message || data.error || fallbackMsg;
+                    const msg = res.ok
+                        ? rawMsg
+                        : formatErrorWithReq(rawMsg, extractRequestId(res, data));
+                    notifyAdmin(msg);
 
                     if (res.ok) {
                         loadAdminUsers();
@@ -3751,6 +3802,201 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             alert(message);
         }
+    }
+    // -------------------------------------------------------------------------------------------
+
+
+    // ===========================================================================================
+    // 13.6. ПІДВКЛАДКИ ТА ЖУРНАЛ КРИТИЧНИХ ЛОГІВ (APP.JSONL)
+    // ===========================================================================================
+
+    const btnRefreshAdminLogs = document.getElementById('btn-refresh-admin-logs');
+    const btnClearAdminLogFilters = document.getElementById('btn-clear-admin-log-filters');
+    const inputLogReqFilter = document.getElementById('admin-log-req-filter');
+    const selectLogLevelFilter = document.getElementById('admin-log-level-filter');
+    const checkboxLogOnlyCritical = document.getElementById('admin-log-only-critical');
+    const lastErrorReqEl = document.getElementById('log-last-error-req');
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&')
+            .replace(/</g, '<')
+            .replace(/>/g, '>')
+            .replace(/"/g, '"');
+    }
+
+    function setAdminSubtab(tabName) {
+        const isLogs = tabName === 'logs';
+
+        if (adminSubtabUsers) adminSubtabUsers.style.display = isLogs ? 'none' : 'block';
+        if (adminSubtabLogs) adminSubtabLogs.style.display = isLogs ? 'block' : 'none';
+
+        if (btnAdminSubtabUsers) {
+            btnAdminSubtabUsers.classList.toggle('active', !isLogs);
+            btnAdminSubtabUsers.style.background = !isLogs ? '#2563eb' : '#f8fafc';
+            btnAdminSubtabUsers.style.color = !isLogs ? '#fff' : '#0f172a';
+        }
+        if (btnAdminSubtabLogs) {
+            btnAdminSubtabLogs.classList.toggle('active', isLogs);
+            btnAdminSubtabLogs.style.background = isLogs ? '#2563eb' : '#f8fafc';
+            btnAdminSubtabLogs.style.color = isLogs ? '#fff' : '#0f172a';
+        }
+
+        if (isLogs) {
+            loadAdminLogs();
+        }
+    }
+
+    async function loadAdminLogs() {
+        const container = document.getElementById('admin-logs-container');
+        const metaEl = document.getElementById('admin-logs-meta');
+        if (!container) return;
+
+        const reqVal = (inputLogReqFilter?.value || '').trim();
+        const levelVal = (selectLogLevelFilter?.value || '').trim();
+        const onlyCritical = checkboxLogOnlyCritical ? checkboxLogOnlyCritical.checked : true;
+
+        const params = new URLSearchParams({
+            limit: '100',
+            only_critical: onlyCritical ? '1' : '0',
+        });
+        if (reqVal) params.set('req', reqVal);
+        if (levelVal) params.set('level', levelVal);
+
+        container.innerHTML = '<p style="color:#64748b;font-size:13px;padding:12px">Завантаження логів...</p>';
+
+        try {
+            const response = await fetch(`/api/admin/logs?${params.toString()}`);
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || !data.success) {
+                const reqId = extractRequestId(response, data);
+                const msg = formatErrorWithReq(data.message || data.error || 'Не вдалося завантажити логи', reqId);
+                container.innerHTML = `<p style="color:#dc2626;font-size:13px;padding:12px">${escapeHtml(msg)}</p>`;
+                return;
+            }
+
+            const summary = data.summary || {};
+            const stat5xx = document.getElementById('log-stat-5xx');
+            const stat403 = document.getElementById('log-stat-403');
+            const statAuth = document.getElementById('log-stat-auth');
+
+            if (stat5xx) stat5xx.textContent = summary.errors_5xx ?? 0;
+            if (stat403) stat403.textContent = summary.forbidden_403 ?? 0;
+            if (statAuth) statAuth.textContent = summary.auth_warnings ?? 0;
+            if (lastErrorReqEl) {
+                const lastReq = summary.last_error_req || '—';
+                lastErrorReqEl.textContent = lastReq;
+                lastErrorReqEl.dataset.req = summary.last_error_req || '';
+            }
+
+            if (metaEl) {
+                metaEl.textContent = `Файл: ${data.log_path || 'app.jsonl'} | Проскановано рядків: ${summary.scanned_lines ?? 0} | Показано: ${(data.logs || []).length}`;
+            }
+
+            const logs = data.logs || [];
+            if (!logs.length) {
+                container.innerHTML = '<p style="color:#64748b;font-size:13px;padding:12px">Записів за поточним фільтром немає.</p>';
+                return;
+            }
+
+            const rowsHtml = logs.map((item) => {
+                const level = String(item.level || '').toUpperCase();
+                const status = item.status ?? '-';
+                const badgeColor = level === 'ERROR' || Number(status) >= 500
+                    ? '#dc2626'
+                    : (Number(status) === 403 ? '#d97706' : '#334155');
+
+                const reqCode = item.req && item.req !== '-' ? item.req : '';
+                const reqCell = reqCode
+                    ? `<button type="button" class="btn-filter-log-req" data-req="${escapeHtml(reqCode)}" style="border:none;background:#e2e8f0;border-radius:4px;padding:2px 6px;cursor:pointer;font-family:monospace;font-size:12px">${escapeHtml(reqCode)}</button>`
+                    : '—';
+
+                const excBlock = item.exc
+                    ? `<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;color:#0f172a">Деталі / exc</summary><pre style="margin:6px 0 0;padding:8px;background:#0f172a;color:#e2e8f0;border-radius:6px;font-size:11px;white-space:pre-wrap;overflow-x:auto">${escapeHtml(item.exc)}</pre></details>`
+                    : '';
+
+                return `
+                    <tr>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px">${escapeHtml(item.ts || '')}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-weight:bold;color:${badgeColor};font-size:12px">${escapeHtml(level || '-')}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px">${escapeHtml(status)}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0">${reqCell}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap">${escapeHtml(item.method || '')} ${escapeHtml(item.path || '')}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px">${escapeHtml(item.user || item.user_id || '-')}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px">${escapeHtml(item.msg || '')}${excBlock}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <table style="width:100%;border-collapse:collapse;text-align:left">
+                    <thead>
+                        <tr style="background:#f8fafc;font-size:12px;color:#475569">
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Час</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Рівень</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Статус</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">req</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Запит</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Користувач</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Повідомлення</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            `;
+
+            container.querySelectorAll('.btn-filter-log-req').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (inputLogReqFilter) {
+                        inputLogReqFilter.value = btn.dataset.req || '';
+                        loadAdminLogs();
+                    }
+                });
+            });
+        } catch (err) {
+            console.error('Помилка завантаження логів:', err);
+            const msg = formatErrorWithReq('Помилка мережі при завантаженні логів', '');
+            container.innerHTML = `<p style="color:#dc2626;font-size:13px;padding:12px">${escapeHtml(msg)}</p>`;
+        }
+    }
+
+    if (btnAdminSubtabUsers) {
+        btnAdminSubtabUsers.addEventListener('click', () => setAdminSubtab('users'));
+    }
+    if (btnAdminSubtabLogs) {
+        btnAdminSubtabLogs.addEventListener('click', () => setAdminSubtab('logs'));
+    }
+    if (btnRefreshAdminLogs) {
+        btnRefreshAdminLogs.addEventListener('click', loadAdminLogs);
+    }
+    if (inputLogReqFilter) {
+        inputLogReqFilter.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') loadAdminLogs();
+        });
+    }
+    if (selectLogLevelFilter) {
+        selectLogLevelFilter.addEventListener('change', loadAdminLogs);
+    }
+    if (checkboxLogOnlyCritical) {
+        checkboxLogOnlyCritical.addEventListener('change', loadAdminLogs);
+    }
+    if (btnClearAdminLogFilters) {
+        btnClearAdminLogFilters.addEventListener('click', () => {
+            if (inputLogReqFilter) inputLogReqFilter.value = '';
+            if (selectLogLevelFilter) selectLogLevelFilter.value = '';
+            if (checkboxLogOnlyCritical) checkboxLogOnlyCritical.checked = true;
+            loadAdminLogs();
+        });
+    }
+    if (lastErrorReqEl) {
+        lastErrorReqEl.addEventListener('click', () => {
+            const req = lastErrorReqEl.dataset.req;
+            if (req && inputLogReqFilter) {
+                inputLogReqFilter.value = req;
+                loadAdminLogs();
+            }
+        });
     }
     // -------------------------------------------------------------------------------------------
 

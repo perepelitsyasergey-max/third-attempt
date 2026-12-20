@@ -445,12 +445,237 @@
       {% if user_role == 'admin' %}
       <div id="tab-admin" class="tab-content">
         <div class="tab-header-flex">
-          <h2>Адмін-панель — Ролі користувачів</h2>
+          <h2>Адмін-панель</h2>
+          <div id="admin-subtabs" style="display: flex; gap: 8px">
+            <button
+              type="button"
+              id="btn-admin-subtab-users"
+              class="admin-subtab-btn active"
+              style="
+                padding: 6px 14px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                background: #2563eb;
+                color: #fff;
+                cursor: pointer;
+                font-size: 13px;
+              "
+            >
+              Користувачі
+            </button>
+            <button
+              type="button"
+              id="btn-admin-subtab-logs"
+              class="admin-subtab-btn"
+              style="
+                padding: 6px 14px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                background: #f8fafc;
+                color: #0f172a;
+                cursor: pointer;
+                font-size: 13px;
+              "
+            >
+              Логи
+            </button>
+          </div>
         </div>
-        <div id="admin-users-container">
-          <p style="color: #64748b; font-size: 13px">
-            Завантаження користувачів...
-          </p>
+
+        <!-- Підвкладка 1: Користувачі -->
+        <div id="admin-subtab-users" class="admin-subtab-content">
+          <div class="tab-header-flex" style="margin-bottom: 12px">
+            <h3 style="margin: 0">Ролі користувачів</h3>
+          </div>
+          <div id="admin-users-container">
+            <p style="color: #64748b; font-size: 13px">
+              Завантаження користувачів...
+            </p>
+          </div>
+        </div>
+
+        <!-- Підвкладка 2: Логи -->
+        <div
+          id="admin-subtab-logs"
+          class="admin-subtab-content"
+          style="display: none"
+        >
+          <div class="tab-header-flex" style="margin-bottom: 12px">
+            <h3 style="margin: 0">Критичні події та логи (app.jsonl)</h3>
+            <button
+              type="button"
+              id="btn-refresh-admin-logs"
+              style="
+                padding: 6px 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                background: #f8fafc;
+                cursor: pointer;
+                font-size: 13px;
+              "
+            >
+              ↻ Оновити логи
+            </button>
+          </div>
+
+          <!-- Зведені картки лічильників -->
+          <div
+            id="admin-logs-summary"
+            style="
+              display: flex;
+              gap: 12px;
+              margin-bottom: 14px;
+              flex-wrap: wrap;
+            "
+          >
+            <div
+              style="
+                background: #fef2f2;
+                border: 1px solid #fecaca;
+                border-radius: 8px;
+                padding: 8px 14px;
+              "
+            >
+              <span style="font-size: 12px; color: #991b1b">500 / ERROR:</span>
+              <strong
+                id="log-stat-5xx"
+                style="font-size: 16px; color: #dc2626; margin-left: 6px"
+                >0</strong
+              >
+            </div>
+            <div
+              style="
+                background: #fffbeb;
+                border: 1px solid #fde68a;
+                border-radius: 8px;
+                padding: 8px 14px;
+              "
+            >
+              <span style="font-size: 12px; color: #92400e">403 Заборони:</span>
+              <strong
+                id="log-stat-403"
+                style="font-size: 16px; color: #d97706; margin-left: 6px"
+                >0</strong
+              >
+            </div>
+            <div
+              style="
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 8px 14px;
+              "
+            >
+              <span style="font-size: 12px; color: #475569"
+                >401 / WARNING:</span
+              >
+              <strong
+                id="log-stat-auth"
+                style="font-size: 16px; color: #0f172a; margin-left: 6px"
+                >0</strong
+              >
+            </div>
+            <div
+              style="
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 8px 14px;
+              "
+            >
+              <span style="font-size: 12px; color: #475569"
+                >Останній req помилки:</span
+              >
+              <code
+                id="log-last-error-req"
+                style="font-size: 13px; margin-left: 6px; cursor: pointer"
+                title="Натисніть, щоб відфільтрувати за цим req"
+                >—</code
+              >
+            </div>
+          </div>
+
+          <!-- Панель фільтрів логів -->
+          <div
+            style="
+              display: flex;
+              gap: 10px;
+              margin-bottom: 12px;
+              flex-wrap: wrap;
+              align-items: center;
+            "
+          >
+            <input
+              type="text"
+              id="admin-log-req-filter"
+              placeholder="Пошук за req (напр. 0fcbab97)"
+              style="
+                padding: 6px 10px;
+                font-size: 13px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                min-width: 210px;
+              "
+            />
+            <select
+              id="admin-log-level-filter"
+              style="
+                padding: 6px 10px;
+                font-size: 13px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                background: #fff;
+              "
+            >
+              <option value="">Усі критичні (500 / 403 / 401 / WARN)</option>
+              <option value="ERROR">Лише ERROR</option>
+              <option value="WARNING">Лише WARNING</option>
+            </select>
+            <label
+              style="
+                font-size: 13px;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+              "
+            >
+              <input type="checkbox" id="admin-log-only-critical" checked />
+              Лише критичні
+            </label>
+            <button
+              type="button"
+              id="btn-clear-admin-log-filters"
+              style="
+                padding: 6px 10px;
+                font-size: 13px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                background: #fff;
+                cursor: pointer;
+              "
+            >
+              Скинути
+            </button>
+          </div>
+
+          <div
+            id="admin-logs-meta"
+            style="font-size: 12px; color: #64748b; margin-bottom: 8px"
+          ></div>
+
+          <div
+            id="admin-logs-container"
+            style="
+              background: #fff;
+              border: 1px solid #cbd5e1;
+              border-radius: 8px;
+              overflow-x: auto;
+            "
+          >
+            <p style="color: #64748b; font-size: 13px; padding: 12px">
+              Завантаження логів...
+            </p>
+          </div>
         </div>
       </div>
       {% endif %}
