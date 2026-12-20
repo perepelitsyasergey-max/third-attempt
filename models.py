@@ -8,6 +8,7 @@ class User(db.Model):
     user_name_db = db.Column(db.String(80), unique=True, nullable=False)
     user_password_db = db.Column(db.String(256), nullable=False)
     role_db = db.Column(db.String(32), nullable=False, default='viewer')
+    email_db = db.Column(db.String(120), nullable=True)
 
 
 # 2.2.  Товари

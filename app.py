@@ -18,6 +18,7 @@ from routes.contracts import contracts_bp               # Імпортуємо �
 from routes.specifications import specifications_bp     # Імпортуємо специфікації
 from routes.documents import documents_bp               # Імпортуємо документи
 from routes.auth import auth_bp                         # Імпортуємо логування
+from routes.admin import admin_bp                       # Імпортуємо адмін-панель
 
 
 load_dotenv()           # Завантажуємо змінні з файла .env
@@ -40,6 +41,7 @@ app.register_blueprint(contracts_bp)        # Реєструємо догово�
 app.register_blueprint(specifications_bp)   # Реєструємо специфікації
 app.register_blueprint(documents_bp)        # Реєструємо документи
 app.register_blueprint(analytics_bp)        # Реєструємо блупринт аналітики
+app.register_blueprint(admin_bp)            # Реєструємо адмін-панель
 
 
 

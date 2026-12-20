@@ -150,6 +150,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentFilteredContracts = [];
     let deadlinesCacheList = [];
 
+    // 1.10. Елементи вкладки "Адмін"
+    const btnAdminTab = document.getElementById('btn-tab-admin');
+    const adminTab = document.getElementById('tab-admin');
+    const adminContainer = document.getElementById('admin-users-container');
+
     // ===========================================================================================
     // 2. ПЕРЕМИКАННЯ ВКЛАДОК
     // ===========================================================================================
@@ -1492,7 +1497,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
+                const errorData = await response.json().catch(() => ({}));
+                if (response.status === 403) {
+                    throw new Error(errorData.error || 'Недостатньо прав доступу для видалення договору');
+                }
                 throw new Error(errorData.error || 'Помилка при видаленні договору');
             }
 
@@ -3461,6 +3469,252 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
     // --------------------------------------------------------------------------------------------------------
+
+    // ===========================================================================================
+    // 13. АДМІН-ПАНЕЛЬ (КЕРУВАННЯ КОРИСТУВАЧАМИ)
+    // ===========================================================================================
+
+    // 13.1. Ініціалізація вкладки "Адмін"
+    if (btnAdminTab && adminTab && adminContainer) {
+        btnAdminTab.addEventListener('click', () => {
+            document.querySelectorAll('.tab-content').forEach((el) => {
+                el.style.display = 'none';
+                el.classList.remove('active');
+            });
+
+            document.querySelectorAll('#nav-tabs button').forEach((btn) => {
+                btn.classList.remove('active');
+            });
+
+            adminTab.style.display = 'block';
+            adminTab.classList.add('active');
+            btnAdminTab.classList.add('active');
+
+            loadAdminUsers();
+        });
+    }
+    // -------------------------------------------------------------------------------------------
+
+    // 13.2. Завантаження списку користувачів для адмін-панелі (GET)
+    async function loadAdminUsers() {
+        if (!adminContainer) return;
+
+        adminContainer.innerHTML = '<p style="color:#64748b;font-size:13px">Завантаження користувачів...</p>';
+
+        try {
+            const res = await fetch('/api/admin/users');
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                adminContainer.innerHTML = `<p style="color:#dc2626">${data.message || 'Помилка завантаження'}</p>`;
+                return;
+            }
+
+            renderAdminUsers(data.users || [], data.allowed_roles || ['admin', 'user', 'accountant', 'guest']);
+        } catch (err) {
+            console.error('Помилка завантаження користувачів:', err);
+            adminContainer.innerHTML = '<p style="color:#dc2626">Помилка мережі</p>';
+        }
+    }
+    // -------------------------------------------------------------------------------------------
+
+// 13.3. Рендеринг форми створення, таблиці та виклик прив'язки подій
+    function renderAdminUsers(users, allowedRoles) {
+        if (!adminContainer) return;
+
+        const roleOptionsHtml = (selectedRole) =>
+            allowedRoles
+                .map((r) => `<option value="${r}" ${selectedRole === r ? 'selected' : ''}>${r}</option>`)
+                .join('');
+
+        const rowsHtml = users
+            .map((u) => `
+                <tr>
+                    <td style="padding:8px;border:1px solid #cbd5e1">${u.id}</td>
+                    <td style="padding:8px;border:1px solid #cbd5e1">
+                        <input type="text" data-user-id="${u.id}" class="admin-user-name" value="${u.user_name || ''}" placeholder="Логін" autocomplete="off" style="padding:4px 8px;width:100%;box-sizing:border-box">
+                    </td>
+                    <td style="padding:8px;border:1px solid #cbd5e1">
+                        <input type="email" data-user-id="${u.id}" class="admin-user-email" value="${u.email || ''}" placeholder="email@example.com" autocomplete="off" style="padding:4px 8px;width:100%;box-sizing:border-box">
+                    </td>
+                    <td style="padding:8px;border:1px solid #cbd5e1">
+                        <select data-user-id="${u.id}" class="admin-role-select" style="padding:4px 8px;width:100%;box-sizing:border-box">
+                            ${roleOptionsHtml(u.role)}
+                        </select>
+                    </td>
+                    <td style="padding:8px;border:1px solid #cbd5e1">
+                        <input type="password" data-user-id="${u.id}" class="admin-new-password" placeholder="Новий пароль" autocomplete="new-password" style="padding:4px 8px;width:100%;box-sizing:border-box">
+                    </td>
+                    <td style="padding:8px;border:1px solid #cbd5e1;white-space:nowrap">
+                        <button type="button" class="btn-save-user" data-user-id="${u.id}" style="padding:4px 10px;cursor:pointer">
+                            Зберегти
+                        </button>
+                        <button type="button" class="btn-delete-user" data-user-id="${u.id}" data-user-name="${u.user_name}" style="padding:4px 10px;cursor:pointer;color:#dc2626;margin-left:6px">
+                            Видалити
+                        </button>
+                    </td>
+                </tr>
+            `)
+            .join('');
+
+        adminContainer.innerHTML = `
+            <form id="admin-create-user-form" autocomplete="off" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1">
+                <input type="text" id="admin-new-username" placeholder="Логін" autocomplete="off" required style="padding:6px 8px">
+                <input type="email" id="admin-new-email" placeholder="Email (необов'язково)" autocomplete="off" style="padding:6px 8px;width:210px">
+                <input type="password" id="admin-new-password" placeholder="Пароль" autocomplete="new-password" required style="padding:6px 8px">
+                <select id="admin-new-role" style="padding:6px 8px">
+                    ${roleOptionsHtml('user')}
+                </select>
+                <button type="submit" style="padding:6px 12px;cursor:pointer">Створити акаунт</button>
+            </form>
+            <table style="width:100%;border-collapse:collapse;font-size:14px">
+                <thead>
+                    <tr style="background:#f8fafc;text-align:left">
+                        <th style="padding:8px;border:1px solid #cbd5e1">ID</th>
+                        <th style="padding:8px;border:1px solid #cbd5e1">Користувач</th>
+                        <th style="padding:8px;border:1px solid #cbd5e1">Email</th>
+                        <th style="padding:8px;border:1px solid #cbd5e1">Роль</th>
+                        <th style="padding:8px;border:1px solid #cbd5e1">Зміна пароля</th>
+                        <th style="padding:8px;border:1px solid #cbd5e1">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        `;
+
+        bindAdminUsersEvents();
+    }
+    // -------------------------------------------------------------------------------------------
+
+    // 13.4. Прив'язка подій створення, загального збереження та видалення
+    function bindAdminUsersEvents() {
+        if (!adminContainer) return;
+
+        const createForm = document.getElementById('admin-create-user-form');
+        if (createForm) {
+            createForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const userNameInput = document.getElementById('admin-new-username');
+                const emailInput = document.getElementById('admin-new-email');
+                const passwordInput = document.getElementById('admin-new-password');
+                const roleSelect = document.getElementById('admin-new-role');
+                const submitBtn = createForm.querySelector('button[type="submit"]');
+
+                const payload = {
+                    user_name: (userNameInput?.value || '').trim(),
+                    email: (emailInput?.value || '').trim(),
+                    password: passwordInput?.value || '',
+                    role: roleSelect?.value || 'user',
+                };
+
+                if (submitBtn) submitBtn.disabled = true;
+                try {
+                    const res = await fetch('/api/admin/users', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    notifyAdmin(data.message || (res.ok ? 'Користувача створено' : 'Помилка створення'));
+
+                    if (res.ok) {
+                        loadAdminUsers();
+                    }
+                } catch (err) {
+                    console.error('Помилка створення користувача:', err);
+                    notifyAdmin('Помилка мережі при створенні користувача');
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+        }
+
+        adminContainer.querySelectorAll('.btn-save-user').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const userId = btn.dataset.userId;
+                const userNameInput = adminContainer.querySelector(`.admin-user-name[data-user-id="${userId}"]`);
+                const emailInput = adminContainer.querySelector(`.admin-user-email[data-user-id="${userId}"]`);
+                const roleSelect = adminContainer.querySelector(`.admin-role-select[data-user-id="${userId}"]`);
+                const passwordInput = adminContainer.querySelector(`.admin-new-password[data-user-id="${userId}"]`);
+
+                const userName = (userNameInput?.value || '').trim();
+                if (!userName) {
+                    notifyAdmin('Введіть ім’я користувача');
+                    return;
+                }
+
+                const payload = {
+                    user_name: userName,
+                    email: (emailInput?.value || '').trim(),
+                    role: roleSelect?.value || 'user',
+                };
+
+                const newPassword = passwordInput?.value || '';
+                if (newPassword) {
+                    payload.password = newPassword;
+                }
+
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/admin/users/${userId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    notifyAdmin(data.message || (res.ok ? 'Дані користувача збережено' : 'Помилка збереження'));
+
+                    if (res.ok) {
+                        loadAdminUsers();
+                    }
+                } catch (err) {
+                    console.error('Помилка збереження користувача:', err);
+                    notifyAdmin('Помилка мережі при збереженні');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+
+        adminContainer.querySelectorAll('.btn-delete-user').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const userId = btn.dataset.userId;
+                const userName = btn.dataset.userName || userId;
+
+                if (!confirm(`Видалити акаунт "${userName}"?`)) return;
+
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/admin/users/${userId}`, {
+                        method: 'DELETE',
+                    });
+                    const data = await res.json();
+                    notifyAdmin(data.message || (res.ok ? 'Користувача видалено' : 'Помилка видалення'));
+
+                    if (res.ok) {
+                        loadAdminUsers();
+                    }
+                } catch (err) {
+                    console.error('Помилка видалення користувача:', err);
+                    notifyAdmin('Помилка мережі при видаленні користувача');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+    }
+    // -------------------------------------------------------------------------------------------
+
+    // 13.5. Сповіщення користувача в адмін-панелі
+    function notifyAdmin(message) {
+        if (typeof showToast === 'function') {
+            showToast(message);
+        } else {
+            alert(message);
+        }
+    }
+    // -------------------------------------------------------------------------------------------
 
 
 
