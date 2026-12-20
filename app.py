@@ -6,6 +6,7 @@ from flask import Flask
 import os
 from dotenv import load_dotenv
 from extensions import db
+from logging_setup import init_logging
 
 # Імпортуємо класи
 from models import User, Product, Counterparty, Contract, Specification, SpecificationItem, PaymentShippingRecord, ContractDocument
@@ -31,6 +32,8 @@ app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')      # Задаємо сек�
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False    # Вимикаємо зайве відстеження змін у базі задля економії пам'яті
 db.init_app(app)        # Зв'язує базу даних (db) з Flask-додатком (app), щоб
                         # застосунок міг використовувати налаштування підключення та керувати базою.
+
+init_logging(app)
 
 
 
