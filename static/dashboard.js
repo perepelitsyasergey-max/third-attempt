@@ -294,14 +294,17 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
-                throw new Error(`Помилка сервера: ${response.status}`);
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                const baseMsg = errorData.error || `Помилка сервера: ${response.status}`;
+                throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
 
             const result = await response.json();
             return result;
         } catch (error) {
             console.error('Помилка при збереженні товару:', error);
-            alert('Не вдалося зберегти товар');
+            alert(`Не вдалося зберегти товар:\n${error.message}`);
             return null;
         }
     }
@@ -432,8 +435,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Помилка при видаленні товару');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                const baseMsg = errorData.error || 'Помилка при видаленні товару';
+                throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
 
             loadProducts();
@@ -577,8 +582,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) {
                 // Намагаємося прочитати деталі помилки від бекенда
                 const errorData = await response.json().catch(() => ({}));
-                const errorMsg = errorData.error || `Помилка сервера: ${response.status}`;
-                throw new Error(errorMsg);
+                const reqId = extractRequestId(response, errorData);
+                const baseMsg = errorData.error || `Помилка сервера: ${response.status}`;
+                throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
 
             const result = await response.json();
@@ -763,11 +769,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
-                // 1. Отримуємо текст помилки від Flask
-                const errorData = await response.json();
-
-                // 2. Кидаємо помилку, щоб зупинити execution
-                throw new Error(errorData.error || 'Помилка при видалені контрагента');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                const baseMsg = errorData.error || 'Помилка при видалені контрагента';
+                throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
             loadCounterparties(); // Цей рядок НЕ виконається, якщо була помилка
         } catch (error) {
@@ -935,12 +940,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify(contractData)
             });
             if (!response.ok) {
-                // Доданий код
-                if (response.status === 403) {
-                    throw new Error('Недостатньо прав доступу для створення або редагування договору');
-                }
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || `Помилка сервера: ${response.status}`);
+                const reqId = extractRequestId(response, errorData);
+                if (response.status === 403) {
+                    throw new Error(formatErrorWithReq('Недостатньо прав доступу для створення або редагування договору', reqId));
+                }
+                const baseMsg = errorData.error || `Помилка сервера: ${response.status}`;
+                throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
 
             const result = await response.json();
@@ -1498,10 +1504,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
                 if (response.status === 403) {
-                    throw new Error(errorData.error || 'Недостатньо прав доступу для видалення договору');
+                    throw new Error(formatErrorWithReq(errorData.error || 'Недостатньо прав доступу для видалення договору', reqId));
                 }
-                throw new Error(errorData.error || 'Помилка при видаленні договору');
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка при видаленні договору', reqId));
             }
 
             loadContracts();
@@ -2315,11 +2322,12 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
                 if (response.status === 403) {
-                    throw new Error('Недостатньо прав доступу для створення або редагування специфікації');
+                    throw new Error(formatErrorWithReq('Недостатньо прав доступу для створення або редагування специфікації', reqId));
                 }
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Помилка при збереженні специфікації');
+                throw new Error(formatErrorWithReq(errorData.error || 'Помилка при збереженні специфікації', reqId));
             }
 
             const result = await response.json();
@@ -2559,8 +2567,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (res.ok) {
                         loadContractSpecifications(contractId); // Перезавантажуємо специфікації, щоб оновити список
                     } else {
-                        const err = await res.json();
-                        alert(err.error || 'Помилка завантаження файлу');
+                        const errData = await res.json().catch(() => ({}));
+                        const reqId = extractRequestId(res, errData);
+                        const baseMsg = errData.error || 'Помилка завантаження файлу';
+                        alert(formatErrorWithReq(baseMsg, reqId));
                     }
                 } catch (e) {
                     console.error(e);
@@ -2580,7 +2590,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (res.ok) {
                         loadContractSpecifications(contractId);
                     } else {
-                        alert('Помилка видалення документа');
+                        const errData = await res.json().catch(() => ({}));
+                        const reqId = extractRequestId(res, errData);
+                        const baseMsg = errData.error || 'Помилка видалення документа';
+                        alert(formatErrorWithReq(baseMsg, reqId));
                     }
                 } catch (e) {
                     console.error(e);
@@ -2655,8 +2668,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Помилка при видаленні специфікації');
+                const errorData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errorData);
+                const baseMsg = errorData.error || 'Помилка при видаленні специфікації';
+                throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
 
             // Перезавантажуємо список специфікацій для поточного договору
@@ -2900,10 +2915,12 @@ document.addEventListener('DOMContentLoaded', () => {
                                 method: 'DELETE'
                             });
                             if (!delRes.ok) {
+                                const errData = await delRes.json().catch(() => ({}));
+                                const reqId = extractRequestId(delRes, errData);
                                 if (delRes.status === 403) {
-                                    throw new Error('Недостатньо прав доступу для зміни оплат та відвантажень');
+                                    throw new Error(formatErrorWithReq('Недостатньо прав доступу для зміни оплат та відвантажень', reqId));
                                 }
-                                throw new Error('Не вдалося видалити старий запис оплати/відвантаження');
+                                throw new Error(formatErrorWithReq(errData.error || 'Не вдалося видалити старий запис оплати/відвантаження', reqId));
                             }
                         }
                     }
@@ -2918,12 +2935,13 @@ document.addEventListener('DOMContentLoaded', () => {
                             body: JSON.stringify(rec)
                         });
                         if (!res.ok) {
-                            // Доданий код
-                            if (res.status === 403) {
-                                throw new Error('Недостатньо прав доступу для зміни оплат та відвантажень');
-                            }
                             const errData = await res.json().catch(() => ({}));
-                            throw new Error(errData.error || 'Помилка збереження оплати/відвантаження');
+                            const reqId = extractRequestId(res, errData);
+                            if (res.status === 403) {
+                                throw new Error(formatErrorWithReq('Недостатньо прав доступу для зміни оплат та відвантажень', reqId));
+                            }
+                            const baseMsg = errData.error || 'Помилка збереження оплати/відвантаження';
+                            throw new Error(formatErrorWithReq(baseMsg, reqId));
                         }
                         const resData = await res.json();
                         savedRecords.push({ ...rec, id: resData.id });
@@ -3056,8 +3074,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 if (!response.ok) {
-                    const errData = await response.json();
-                    throw new Error(errData.error || 'Помилка завантаження файлу');
+                    const errData = await response.json().catch(() => ({}));
+                    const reqId = extractRequestId(response, errData);
+                    const baseMsg = errData.error || 'Помилка завантаження файлу';
+                    throw new Error(formatErrorWithReq(baseMsg, reqId));
                 }
 
                 // Очищаємо поле вибору файлу
@@ -3082,7 +3102,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!response.ok) {
-                throw new Error('Помилка при видаленні документа');
+                const errData = await response.json().catch(() => ({}));
+                const reqId = extractRequestId(response, errData);
+                const baseMsg = errData.error || 'Помилка при видаленні документа';
+                throw new Error(formatErrorWithReq(baseMsg, reqId));
             }
 
             // Перезавантажуємо список документів договору
@@ -3394,6 +3417,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, true);
     // ------------------------------------------------------------------------------------------------------------
+
+    // 11.6. Витягуємо ідентифікатор запиту (req) із заголовка або JSON-відповіді
+    function extractRequestId(response, errorData = {}) {
+        return (
+            errorData.req ||
+            errorData.request_id ||
+            response.headers.get('X-Request-ID') ||
+            ''
+        );
+    }
+
+    // 11.7. Формуємо текст помилки з кодом запиту для скріна/логу
+    function formatErrorWithReq(message, reqId) {
+        return reqId ? `${message} [req: ${reqId}]` : message;
+    }
 
 
     // ===========================================================================================

@@ -2,11 +2,13 @@
 #    1.  Налаштування
 # =================================================================================================
 
-from flask import Flask
 import os
 from dotenv import load_dotenv
+from flask import Flask, g, jsonify, request
+from werkzeug.exceptions import HTTPException
+
 from extensions import db
-from logging_setup import init_logging
+from logging_setup import init_logging, log_event
 
 # Імпортуємо класи
 from models import User, Product, Counterparty, Contract, Specification, SpecificationItem, PaymentShippingRecord, ContractDocument
@@ -35,6 +37,39 @@ db.init_app(app)        # Зв'язує базу даних (db) з Flask-дод
 
 init_logging(app)
 
+@app.after_request
+def attach_request_id_header(response):
+    req_id = getattr(g, "req_id", None) or getattr(g, "request_id", None)
+    if req_id:
+        response.headers["X-Request-ID"] = str(req_id)
+    return response
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(err):
+    if isinstance(err, HTTPException):
+        return err
+
+    req_id = getattr(g, "req_id", None) or getattr(g, "request_id", None) or "-"
+    status = 500
+    log_event(
+        app,
+        level=40,
+        cat="APP",
+        code="UNHANDLED_ERROR",
+        msg=str(err),
+        status=status,
+        exc_info=True,
+    )
+
+    if request.path.startswith("/api/"):
+        return jsonify({
+            "success": False,
+            "error": "Внутрішня помилка сервера",
+            "req": req_id,
+        }), status
+
+    return f"Внутрішня помилка сервера (req: {req_id})", status
 
 
 app.register_blueprint(auth_bp)             # Реєструємо логування
@@ -45,7 +80,6 @@ app.register_blueprint(specifications_bp)   # Реєструємо специф�
 app.register_blueprint(documents_bp)        # Реєструємо документи
 app.register_blueprint(analytics_bp)        # Реєструємо блупринт аналітики
 app.register_blueprint(admin_bp)            # Реєструємо адмін-панель
-
 
 
 if __name__== '__main__':
