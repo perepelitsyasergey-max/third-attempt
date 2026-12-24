@@ -7,6 +7,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import json
 import os
 from flask import current_app
+import subprocess
+import shutil
+from flask import send_from_directory
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -435,3 +438,210 @@ def get_admin_logs():
         },
         'logs': filtered,
     }), 200
+
+# ===========================================================================================
+# 16. АДМІН-ПАНЕЛЬ (КЕРУВАННЯ БЕКАПАМИ)
+# ===========================================================================================
+
+BACKUP_FILE_RE = re.compile(r'^srm_(?:db|contracts)_\d{4}-\d{2}-\d{2}_\d{4}\.(?:dump|tar\.gz)$')
+
+
+def _resolve_backup_dir():
+    configured = (
+        current_app.config.get('BACKUP_DIR')
+        or os.getenv('BACKUP_DIR')
+    )
+    if configured:
+        return configured
+    if os.path.isdir('/mnt/usb/backups'):
+        return '/mnt/usb/backups'
+    return os.path.join(current_app.root_path, 'backups_mock')
+
+
+def _resolve_backup_script():
+    return (
+        current_app.config.get('BACKUP_SCRIPT_PATH')
+        or os.getenv('BACKUP_SCRIPT_PATH')
+        or '/usr/local/bin/backup_srm.sh'
+    )
+
+
+def _resolve_backup_log():
+    configured = (
+        current_app.config.get('BACKUP_LOG_PATH')
+        or os.getenv('BACKUP_LOG_PATH')
+    )
+    if configured:
+        return configured
+    if os.path.exists('/var/log/srm_backup.log'):
+        return '/var/log/srm_backup.log'
+    return os.path.join(current_app.root_path, 'logs', 'backup.log')
+
+
+def _is_valid_backup_filename(filename):
+    return bool(filename) and bool(BACKUP_FILE_RE.match(filename))
+
+
+def _get_disk_info(path):
+    target = path if os.path.exists(path) else os.path.dirname(path)
+    if not target or not os.path.exists(target):
+        return {
+            'mounted': False,
+            'total_bytes': 0,
+            'used_bytes': 0,
+            'free_bytes': 0,
+            'used_pct': 0,
+        }
+
+    try:
+        usage = shutil.disk_usage(target)
+        total = usage.total
+        free = usage.free
+        used = usage.used
+    except OSError:
+        return {
+            'mounted': False,
+            'total_bytes': 0,
+            'used_bytes': 0,
+            'free_bytes': 0,
+            'used_pct': 0,
+        }
+
+    used_pct = round((used / total) * 100, 1) if total > 0 else 0
+    mounted = os.path.ismount('/mnt/usb') if path.startswith('/mnt/usb') else True
+
+    return {
+        'mounted': mounted,
+        'total_bytes': total,
+        'used_bytes': used,
+        'free_bytes': free,
+        'used_pct': used_pct,
+    }
+
+
+def _read_text_tail(path, max_bytes=16384):
+    if not path or not os.path.exists(path):
+        return ''
+    size = os.path.getsize(path)
+    if size == 0:
+        return ''
+    with open(path, 'rb') as f:
+        if size > max_bytes:
+            f.seek(-max_bytes, os.SEEK_END)
+            f.readline()
+        return f.read().decode('utf-8', errors='replace')
+
+
+@admin_bp.route('/api/admin/backups', methods=['GET'])
+@roles_required('admin')
+def get_admin_backups():
+    backup_dir = _resolve_backup_dir()
+    script_path = _resolve_backup_script()
+    log_path = _resolve_backup_log()
+
+    files = []
+    if os.path.isdir(backup_dir):
+        for name in sorted(os.listdir(backup_dir), reverse=True):
+            if not _is_valid_backup_filename(name):
+                continue
+            full_path = os.path.join(backup_dir, name)
+            if not os.path.isfile(full_path):
+                continue
+            stat = os.stat(full_path)
+            kind = 'db' if name.startswith('srm_db_') else 'code'
+            files.append({
+                'name': name,
+                'kind': kind,
+                'size_bytes': stat.st_size,
+                'mtime': int(stat.st_mtime),
+            })
+
+    return jsonify({
+        'success': True,
+        'backup_dir': backup_dir,
+        'script_path': script_path,
+        'script_exists': os.path.isfile(script_path) and os.access(script_path, os.X_OK),
+        'schedule': 'Щоденно о 02:30 (ротація 14 днів)',
+        'disk': _get_disk_info(backup_dir),
+        'files': files,
+        'log_path': log_path,
+        'log_tail': _read_text_tail(log_path),
+    }), 200
+
+
+@admin_bp.route('/api/admin/backups/run', methods=['POST'])
+@roles_required('admin')
+def run_admin_backup():
+    script_path = _resolve_backup_script()
+    log_path = _resolve_backup_log()
+
+    if not os.path.isfile(script_path):
+        return jsonify({
+            'success': False,
+            'message': f'Скрипт бекапу не знайдено ({script_path}). На ноутбуці можна задати BACKUP_DIR для перегляду мок-файлів.',
+        }), 400
+
+    if not os.access(script_path, os.X_OK):
+        return jsonify({
+            'success': False,
+            'message': f'Скрипт бекапу не має прав на запуск: {script_path}',
+        }), 400
+
+    try:
+        proc = subprocess.run(
+            [script_path],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return jsonify({'success': False, 'message': 'Перевищено час очікування виконання бекапу (300с)'}), 504
+    except Exception as exc:
+        return jsonify({'success': False, 'message': f'Помилка запуску скрипта: {exc}'}), 500
+
+    output = (proc.stdout or '') + (('\n' + proc.stderr) if proc.stderr else '')
+    try:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        with open(log_path, 'a', encoding='utf-8') as f:
+            f.write(f'\n--- manual run (rc={proc.returncode}) ---\n{output.strip()}\n')
+    except OSError:
+        pass
+
+    if proc.returncode != 0:
+        return jsonify({
+            'success': False,
+            'message': f'Скрипт завершився з кодом {proc.returncode}',
+            'output': output[-4000:],
+        }), 500
+
+    return jsonify({
+        'success': True,
+        'message': 'Резервне копіювання виконано успішно',
+        'output': output[-4000:],
+    }), 200
+
+
+@admin_bp.route('/api/admin/backups/<filename>/download', methods=['GET'])
+@roles_required('admin')
+def download_admin_backup(filename):
+    if not _is_valid_backup_filename(filename):
+        return jsonify({'success': False, 'message': 'Некоректне ім’я файлу бекапу'}), 400
+    backup_dir = _resolve_backup_dir()
+    full_path = os.path.abspath(os.path.join(backup_dir, filename))
+    if not full_path.startswith(os.path.abspath(backup_dir) + os.sep) or not os.path.isfile(full_path):
+        return jsonify({'success': False, 'message': 'Файл не знайдено'}), 404
+    return send_from_directory(backup_dir, filename, as_attachment=True)
+
+
+@admin_bp.route('/api/admin/backups/<filename>', methods=['DELETE'])
+@roles_required('admin')
+def delete_admin_backup(filename):
+    if not _is_valid_backup_filename(filename):
+        return jsonify({'success': False, 'message': 'Некоректне ім’я файлу бекапу'}), 400
+    backup_dir = _resolve_backup_dir()
+    full_path = os.path.abspath(os.path.join(backup_dir, filename))
+    if not full_path.startswith(os.path.abspath(backup_dir) + os.sep) or not os.path.isfile(full_path):
+        return jsonify({'success': False, 'message': 'Файл не знайдено'}), 404
+    os.remove(full_path)
+    return jsonify({'success': True, 'message': f'Файл {filename} видалено'}), 200

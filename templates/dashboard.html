@@ -479,6 +479,22 @@
             >
               Логи
             </button>
+            <button
+              type="button"
+              id="btn-admin-subtab-backups"
+              class="admin-subtab-btn"
+              style="
+                padding: 6px 14px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                background: #f8fafc;
+                color: #0f172a;
+                cursor: pointer;
+                font-size: 13px;
+              "
+            >
+              Бекапи
+            </button>
           </div>
         </div>
 
@@ -675,6 +691,147 @@
             <p style="color: #64748b; font-size: 13px; padding: 12px">
               Завантаження логів...
             </p>
+          </div>
+        </div>
+        <!-- Підвкладка 3: Бекапи -->
+        <div
+          id="admin-subtab-backups"
+          class="admin-subtab-content"
+          style="display: none"
+        >
+          <div class="tab-header-flex" style="margin-bottom: 12px">
+            <h3 style="margin: 0">Резервні копії та статус USB</h3>
+            <div style="display: flex; gap: 8px">
+              <button
+                type="button"
+                id="btn-run-admin-backup"
+                style="
+                  padding: 6px 12px;
+                  border: 1px solid #1d4ed8;
+                  border-radius: 6px;
+                  background: #2563eb;
+                  color: #fff;
+                  cursor: pointer;
+                  font-size: 13px;
+                "
+              >
+                ▶ Зробити бекап зараз
+              </button>
+              <button
+                type="button"
+                id="btn-refresh-admin-backups"
+                style="
+                  padding: 6px 12px;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  background: #f8fafc;
+                  cursor: pointer;
+                  font-size: 13px;
+                "
+              >
+                ↻ Оновити
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="admin-backups-summary"
+            style="
+              display: flex;
+              gap: 12px;
+              margin-bottom: 14px;
+              flex-wrap: wrap;
+            "
+          >
+            <div
+              style="
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 8px 14px;
+              "
+            >
+              <span style="font-size: 12px; color: #475569">Розклад:</span>
+              <strong
+                id="backup-stat-schedule"
+                style="font-size: 13px; margin-left: 6px"
+                >—</strong
+              >
+            </div>
+            <div
+              style="
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 8px 14px;
+              "
+            >
+              <span style="font-size: 12px; color: #475569"
+                >Диск / каталог:</span
+              >
+              <strong
+                id="backup-stat-disk"
+                style="font-size: 13px; margin-left: 6px"
+                >—</strong
+              >
+            </div>
+            <div
+              style="
+                background: #f8fafc;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 8px 14px;
+              "
+            >
+              <span style="font-size: 12px; color: #475569">Скрипт:</span>
+              <strong
+                id="backup-stat-script"
+                style="font-size: 13px; margin-left: 6px"
+                >—</strong
+              >
+            </div>
+          </div>
+
+          <div
+            id="admin-backups-meta"
+            style="font-size: 12px; color: #64748b; margin-bottom: 8px"
+          ></div>
+
+          <div
+            id="admin-backups-container"
+            style="
+              background: #fff;
+              border: 1px solid #cbd5e1;
+              border-radius: 8px;
+              overflow-x: auto;
+              margin-bottom: 14px;
+            "
+          >
+            <p style="color: #64748b; font-size: 13px; padding: 12px">
+              Завантаження списку бекапів...
+            </p>
+          </div>
+
+          <div>
+            <h4 style="margin: 0 0 6px 0; font-size: 13px; color: #334155">
+              Останній вивід логу бекапів
+            </h4>
+            <pre
+              id="admin-backups-log"
+              style="
+                margin: 0;
+                padding: 10px;
+                background: #0f172a;
+                color: #e2e8f0;
+                border-radius: 8px;
+                font-size: 12px;
+                max-height: 220px;
+                overflow: auto;
+                white-space: pre-wrap;
+              "
+            >
+Лог порожній</pre
+            >
           </div>
         </div>
       </div>

@@ -158,6 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnAdminSubtabLogs = document.getElementById('btn-admin-subtab-logs');
     const adminSubtabUsers = document.getElementById('admin-subtab-users');
     const adminSubtabLogs = document.getElementById('admin-subtab-logs');
+    const btnAdminSubtabBackups = document.getElementById('btn-admin-subtab-backups');
+    const adminSubtabBackups = document.getElementById('admin-subtab-backups');
 
     // ===========================================================================================
     // 2. ПЕРЕМИКАННЯ ВКЛАДОК
@@ -3826,26 +3828,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setAdminSubtab(tabName) {
-        const isLogs = tabName === 'logs';
+    const isLogs = tabName === 'logs';
+    const isBackups = tabName === 'backups';
 
-        if (adminSubtabUsers) adminSubtabUsers.style.display = isLogs ? 'none' : 'block';
-        if (adminSubtabLogs) adminSubtabLogs.style.display = isLogs ? 'block' : 'none';
+    if (adminSubtabUsers) adminSubtabUsers.style.display = (!isLogs && !isBackups) ? 'block' : 'none';
+    if (adminSubtabLogs) adminSubtabLogs.style.display = isLogs ? 'block' : 'none';
+    if (adminSubtabBackups) adminSubtabBackups.style.display = isBackups ? 'block' : 'none';
 
-        if (btnAdminSubtabUsers) {
-            btnAdminSubtabUsers.classList.toggle('active', !isLogs);
-            btnAdminSubtabUsers.style.background = !isLogs ? '#2563eb' : '#f8fafc';
-            btnAdminSubtabUsers.style.color = !isLogs ? '#fff' : '#0f172a';
-        }
-        if (btnAdminSubtabLogs) {
-            btnAdminSubtabLogs.classList.toggle('active', isLogs);
-            btnAdminSubtabLogs.style.background = isLogs ? '#2563eb' : '#f8fafc';
-            btnAdminSubtabLogs.style.color = isLogs ? '#fff' : '#0f172a';
-        }
+    const setBtnStyle = (btn, active) => {
+        if (!btn) return;
+        btn.classList.toggle('active', active);
+        btn.style.background = active ? '#2563eb' : '#f8fafc';
+        btn.style.color = active ? '#fff' : '#0f172a';
+    };
 
-        if (isLogs) {
-            loadAdminLogs();
-        }
+    setBtnStyle(btnAdminSubtabUsers, !isLogs && !isBackups);
+    setBtnStyle(btnAdminSubtabLogs, isLogs);
+    setBtnStyle(btnAdminSubtabBackups, isBackups);
+
+    if (isLogs) {
+        loadAdminLogs();
+    } else if (isBackups) {
+        loadAdminBackups();
     }
+}
 
     async function loadAdminLogs() {
         const container = document.getElementById('admin-logs-container');
@@ -3999,6 +4005,138 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     // -------------------------------------------------------------------------------------------
+
+    function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+    function formatUnixTs(ts) {
+        if (!ts) return '—';
+        return new Date(Number(ts) * 1000).toLocaleString('uk-UA');
+    }
+
+    async function loadAdminBackups() {
+        const container = document.getElementById('admin-backups-container');
+        const metaEl = document.getElementById('admin-backups-meta');
+        const logEl = document.getElementById('admin-backups-log');
+        if (!container) return;
+
+        container.innerHTML = '<p style="color:#64748b;font-size:13px;padding:12px">Завантаження бекапів...</p>';
+
+        try {
+            const res = await fetch('/api/admin/backups');
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                const msg = formatErrorWithReq(data.message || data.error || 'Помилка завантаження бекапів', extractRequestId(res, data));
+                container.innerHTML = `<p style="color:#dc2626;font-size:13px;padding:12px">${escapeHtml(msg)}</p>`;
+                return;
+            }
+
+            const disk = data.disk || {};
+            const statSchedule = document.getElementById('backup-stat-schedule');
+            const statDisk = document.getElementById('backup-stat-disk');
+            const statScript = document.getElementById('backup-stat-script');
+
+            if (statSchedule) statSchedule.textContent = data.schedule || '—';
+            if (statDisk) {
+                statDisk.textContent = disk.total_bytes
+                    ? `${formatBytes(disk.used_bytes)} / ${formatBytes(disk.total_bytes)} (${disk.used_pct}%)`
+                    : 'недоступно';
+            }
+            if (statScript) {
+                statScript.textContent = data.script_exists ? 'OK (виконуваний)' : 'відсутній / без прав';
+            }
+            if (metaEl) {
+                metaEl.textContent = `Каталог: ${data.backup_dir || ''} | Скрипт: ${data.script_path || ''}`;
+            }
+            if (logEl) {
+                logEl.textContent = (data.log_tail || '').trim() || 'Лог порожній';
+            }
+
+            const files = data.files || [];
+            if (!files.length) {
+                container.innerHTML = '<p style="color:#64748b;font-size:13px;padding:12px">Файлів бекапу не знайдено.</p>';
+                return;
+            }
+
+            const rowsHtml = files.map((f) => `
+                <tr>
+                    <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;font-size:12px">${escapeHtml(f.name)}</td>
+                    <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px">${f.kind === 'db' ? 'БД (pg_dump)' : 'Код (tar.gz)'}</td>
+                    <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px">${formatBytes(f.size_bytes)}</td>
+                    <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px">${formatUnixTs(f.mtime)}</td>
+                    <td style="padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap">
+                        <a href="/api/admin/backups/${encodeURIComponent(f.name)}/download" style="font-size:12px;margin-right:10px">Скачати</a>
+                        <button type="button" class="btn-delete-backup" data-name="${escapeHtml(f.name)}" style="padding:3px 8px;font-size:12px;color:#dc2626;cursor:pointer">Видалити</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `
+                <table style="width:100%;border-collapse:collapse;text-align:left">
+                    <thead>
+                        <tr style="background:#f8fafc;font-size:12px;color:#475569">
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Файл</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Тип</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Розмір</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Створено</th>
+                            <th style="padding:8px;border-bottom:1px solid #cbd5e1">Дії</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            `;
+
+            container.querySelectorAll('.btn-delete-backup').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const name = btn.dataset.name;
+                    if (!name || !confirm(`Видалити файл бекапу "${name}"?`)) return;
+                    btn.disabled = true;
+                    try {
+                        const delRes = await fetch(`/api/admin/backups/${encodeURIComponent(name)}`, { method: 'DELETE' });
+                        const delData = await delRes.json().catch(() => ({}));
+                        notifyAdmin(delData.message || (delRes.ok ? 'Видалено' : 'Помилка видалення'));
+                        if (delRes.ok) loadAdminBackups();
+                    } catch (err) {
+                        notifyAdmin('Помилка мережі при видаленні бекапу');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+            });
+        } catch (err) {
+            container.innerHTML = '<p style="color:#dc2626;font-size:13px;padding:12px">Помилка мережі при завантаженні бекапів.</p>';
+        }
+    }
+
+    if (btnAdminSubtabBackups) {
+        btnAdminSubtabBackups.addEventListener('click', () => setAdminSubtab('backups'));
+    }
+    const btnRefreshAdminBackups = document.getElementById('btn-refresh-admin-backups');
+    if (btnRefreshAdminBackups) {
+        btnRefreshAdminBackups.addEventListener('click', loadAdminBackups);
+    }
+    const btnRunAdminBackup = document.getElementById('btn-run-admin-backup');
+    if (btnRunAdminBackup) {
+        btnRunAdminBackup.addEventListener('click', async () => {
+            if (!confirm('Запустити ручне резервне копіювання зараз?')) return;
+            btnRunAdminBackup.disabled = true;
+            try {
+                const res = await fetch('/api/admin/backups/run', { method: 'POST' });
+                const data = await res.json().catch(() => ({}));
+                notifyAdmin(data.message || (res.ok ? 'Бекап створено' : 'Помилка запуску бекапу'));
+                await loadAdminBackups();
+            } catch (err) {
+                notifyAdmin('Помилка мережі при запуску бекапу');
+            } finally {
+                btnRunAdminBackup.disabled = false;
+            }
+        });
+    }
 
 
 
