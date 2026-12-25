@@ -4071,6 +4071,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px">${formatUnixTs(f.mtime)}</td>
                     <td style="padding:8px;border-bottom:1px solid #e2e8f0;white-space:nowrap">
                         <a href="/api/admin/backups/${encodeURIComponent(f.name)}/download" style="font-size:12px;margin-right:10px">Скачати</a>
+                        <button type="button" class="btn-restore-backup" data-name="${escapeHtml(f.name)}" style="padding:3px 8px;font-size:12px;margin-right:6px;color:#0f766e;cursor:pointer">Відновити</button>
                         <button type="button" class="btn-delete-backup" data-name="${escapeHtml(f.name)}" style="padding:3px 8px;font-size:12px;color:#dc2626;cursor:pointer">Видалити</button>
                     </td>
                 </tr>
@@ -4090,6 +4091,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     <tbody>${rowsHtml}</tbody>
                 </table>
             `;
+
+            container.querySelectorAll('.btn-restore-backup').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const name = btn.dataset.name;
+                    if (!name || !confirm(`Відновити бекап "${name}"? Поточні дані БД або файлів буде перезаписано!`)) return;
+                    btn.disabled = true;
+                    try {
+                        const res = await fetch(`/api/admin/backups/${encodeURIComponent(name)}/restore`, { method: 'POST' });
+                        const data = await res.json().catch(() => ({}));
+                        notifyAdmin(data.message || (res.ok ? 'Відновлено' : 'Помилка відновлення'));
+                        if (res.ok) loadAdminBackups();
+                    } catch (err) {
+                        notifyAdmin('Помилка мережі при відновленні бекапу');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+            });
 
             container.querySelectorAll('.btn-delete-backup').forEach((btn) => {
                 btn.addEventListener('click', async () => {

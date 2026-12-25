@@ -645,3 +645,46 @@ def delete_admin_backup(filename):
         return jsonify({'success': False, 'message': 'Файл не знайдено'}), 404
     os.remove(full_path)
     return jsonify({'success': True, 'message': f'Файл {filename} видалено'}), 200
+
+@admin_bp.route('/api/admin/backups/<filename>/restore', methods=['POST'])
+@roles_required('admin')
+def restore_admin_backup(filename):
+    if not _is_valid_backup_filename(filename):
+        return jsonify({'success': False, 'message': 'Некоректне ім’я файлу бекапу'}), 400
+
+    backup_dir = _resolve_backup_dir()
+    full_path = os.path.abspath(os.path.join(backup_dir, filename))
+    if not full_path.startswith(os.path.abspath(backup_dir) + os.sep) or not os.path.isfile(full_path):
+        return jsonify({'success': False, 'message': 'Файл не знайдено'}), 404
+
+    restore_script = '/usr/local/bin/restore_srm.sh'
+    if not (os.path.isfile(restore_script) and os.access(restore_script, os.X_OK)):
+        return jsonify({'success': False, 'message': 'Скрипт відновлення недоступний'}), 400
+
+    try:
+        proc = subprocess.run(
+            [restore_script, full_path],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+            timeout=600,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return jsonify({'success': False, 'message': 'Перевищено час очікування відновлення (600с)'}), 504
+    except Exception as exc:
+        return jsonify({'success': False, 'message': f'Помилка запуску відновлення: {exc}'}), 500
+
+    output = (proc.stdout or '') + (('\n' + proc.stderr) if proc.stderr else '')
+    if proc.returncode != 0:
+        return jsonify({
+            'success': False,
+            'message': f'Відновлення завершилося з кодом {proc.returncode}',
+            'output': output[-4000:],
+        }), 500
+
+    return jsonify({
+        'success': True,
+        'message': f'Бекап {filename} відновлено',
+        'output': output[-4000:],
+    }), 200
