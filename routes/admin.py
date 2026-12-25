@@ -590,8 +590,8 @@ def run_admin_backup():
     try:
         proc = subprocess.run(
             [script_path],
-            capture_output=True,
-            text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            universal_newlines=True,
             timeout=300,
             check=False,
         )

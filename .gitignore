@@ -1,7 +1,22 @@
+# Середовище, кеш і сокет
 venv/
+.venv/
 __pycache__/
+*.py[cod]
+*.sock
+
+# Секрети та локальні копії конфігів
 .env
-instance/
-*.db
-contracts_docs/
+.env.*
+!.env.example
+
+# Тимчасові та резервні копії
+*.bak
+*.bak_*
+*.save
+
+# Логи, моки, стара БД та вкладення
 logs/
+backups_mock/
+database.db
+contracts_docs/
